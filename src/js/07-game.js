@@ -54,7 +54,7 @@ class Game {
     const p = this.p;
     if (p.mode !== 'orbit') return false;
     const tx = -Math.sin(p.ang) * p.dir, ty = Math.cos(p.ang) * p.dir, v = LAUNCH_V * this.speedMul();
-    p.vx = tx * v; p.vy = ty * v; p.mode = 'fly'; p.from = p.star; p.flyT = 0;
+    p.vx = tx * v; p.vy = ty * v; p.mode = 'fly'; p.from = p.star; p.flyT = 0; p.graze = Infinity;
     this.fx.burst(p.x, p.y, skinOf(Save.d.skin).c, 8, 120, 0.35, 2.5, Math.atan2(-ty, -tx), 1.2);
     Sfx.launch();
     return true;
@@ -152,8 +152,10 @@ class Game {
     for (const v of w.voids) {
       const dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy);
       if (d < v.core + 5) { this.die('void'); return; }
+      p.graze = Math.min(p.graze, d - v.core - 5);
       if (d < v.pull) { const k = 1150 * Math.pow(1 - d / v.pull, 1.5); p.vx += dx / d * k * dt; p.vy += dy / d * k * dt; }
     }
+    for (const r of w.rocks) if (Math.abs(r.y - p.y) < 80) p.graze = Math.min(p.graze, Math.hypot(r.x - p.x, r.y - p.y) - r.r * 0.9 - 6);
     const sp = Math.hypot(p.vx, p.vy) || 1, tgt = LAUNCH_V * this.speedMul();
     p.vx *= tgt / sp; p.vy *= tgt / sp;
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -170,6 +172,7 @@ class Game {
     if (s.lit) { Sfx.relight(); return; }
     s.lit = true; this.lit++; this.captures++;
     const perfect = b < s.r + 9;
+    const prevCombo = this.combo;
     if (perfect) { this.combo = Math.min(this.combo + 1, 12); this.streak++; this.perfects++; }
     else { this.combo = 1; this.streak = 0; }
     this.maxCombo = Math.max(this.maxCombo, this.combo); this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -185,6 +188,17 @@ class Game {
       this.fx.pop(s.x, s.y - s.r - 26, this.combo > 1 ? `Parfait ×${this.combo}` : 'Parfait', '#ffffff', 22 + Math.min(this.combo, 8));
       this.hitstop = 0.05;
     } else this.fx.pop(s.x, s.y - s.r - 24, `+${pts}`, acc, 20);
+    // Frôlé : passer tout près d'un Silence ou d'un éclat sans y laisser sa lumière
+    if (p.graze < 16) {
+      this.score += 25; this.grazes = (this.grazes || 0) + 1;
+      this.fx.pop(p.x, p.y + 34, 'Frôlé ! +25', '#ffb0d0', 17); Sfx.tick(1);
+    }
+    p.graze = Infinity;
+    // Paliers de combo : le Chœur s'accorde
+    if (perfect && this.combo > prevCombo && (this.combo === 4 || this.combo === 8 || this.combo === 12)) {
+      const nm = this.combo === 4 ? 'Harmonie' : this.combo === 8 ? 'Chœur' : 'Symphonie';
+      this.fx.pop(s.x, s.y - s.r - 58, nm, acc, 30); this.fx.ring(s.x, s.y, acc, s.g, s.g + 140, 1.0, 3); Sfx.memory();
+    }
     Sfx.capture(this.combo - 1 + (perfect ? 1 : 0), perfect);
     buzz(perfect ? 22 : 10);
     if (!this.cfg && s.zone > this.zone) {
