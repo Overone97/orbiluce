@@ -244,6 +244,13 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .memw p{margin:4px 0 0;font-style:italic;font-size:14.5px;line-height:1.4;color:#f1e8ff}
 .memw p.locked{font-style:normal;color:var(--mute);opacity:.6;font-size:13px}
 #tJourDot[hidden]{display:none}
+.vol{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 4px;font-size:16px}
+.vol span{flex:0 0 auto;min-width:118px;text-align:left}.vol.lv2 span{color:var(--mute);font-size:14.5px;padding-left:14px}
+.tg>span{text-align:left;flex:1;padding-right:12px}
+.vol b{flex:0 0 52px;text-align:right;font-size:14px;color:var(--mute);font-weight:600}
+.vol input{flex:1;min-width:0;accent-color:#ffc46b;height:30px;cursor:pointer}
+.vol.off{opacity:.4}
+.qsnd{margin:4px 0 2px}.qsnd .btn.mute{opacity:.55;text-decoration:line-through}
 .streak{display:inline-block;margin-left:6px;font-size:12.5px;padding:2px 8px;border-radius:99px;background:rgba(255,210,122,.14);color:var(--amber)}
 .streak.todo{background:rgba(255,143,184,.14);color:#ff9fc4}
 .streak::before{content:'✦ '}

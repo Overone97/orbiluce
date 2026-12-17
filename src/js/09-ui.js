@@ -49,12 +49,19 @@ const UI = {
     on('bProfile', () => this.openProfile());
     on('bShare', () => this.share());
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.closeOverlays(); }));
+    for (const [id, key, vk] of [['rgVol', 'vol', 'vVol'], ['rgMus', 'volM', 'vMus'], ['rgSfx', 'volS', 'vSfx']]) {
+      const el = $(id);
+      el.addEventListener('input', () => { Save.d[key] = +el.value / 100; Sfx.init(); Sfx.apply(); this.syncSound(); });
+      el.addEventListener('change', () => { Save.write(); if (key !== 'volM') Sfx.ui(); });
+      el.addEventListener('keydown', e => e.stopPropagation());
+    }
+    on('bQMus', () => this.toggleSnd('music'));
+    on('bQSfx', () => this.toggleSnd('sound'));
     for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib'], ['tgCalm', 'calm']]) {
       const el = $(id); el.checked = !!Save.d[key];
       el.addEventListener('change', () => {
         Save.d[key] = el.checked ? 1 : 0; Save.write(); Sfx.init();
-        if (key === 'sound') Sfx.setSound(el.checked);
-        if (key === 'music') Sfx.setMusic(el.checked);
+        if (key === 'sound' || key === 'music') { Sfx.apply(); this.syncSound(); }
       });
     }
     const pn = $('pName');
@@ -170,7 +177,20 @@ const UI = {
     $('toasts').appendChild(el); setTimeout(() => el.remove(), 2600);
   },
 
-  pause() { if (this.g.state !== 'play') return; this.g.state = 'pause'; $('sPause').hidden = false; },
+  pause() { if (this.g.state !== 'play') return; this.g.state = 'pause'; this.syncSound(); $('sPause').hidden = false; },
+  // Son : un seul état, affiché partout (Réglages et Pause)
+  toggleSnd(key) { Save.d[key] = Save.d[key] ? 0 : 1; Save.write(); Sfx.init(); Sfx.apply(); this.syncSound(); },
+  syncSound() {
+    const d = Save.d, pct = v => Math.round(v * 100) + ' %';
+    $('tgMusic').checked = !!d.music; $('tgSound').checked = !!d.sound;
+    $('rgVol').value = Math.round(d.vol * 100); $('rgMus').value = Math.round(d.volM * 100); $('rgSfx').value = Math.round(d.volS * 100);
+    $('vVol').textContent = pct(d.vol); $('vMus').textContent = pct(d.volM); $('vSfx').textContent = pct(d.volS);
+    $('rgMus').disabled = !d.music; $('rgSfx').disabled = !d.sound;
+    $('rgMus').parentNode.classList.toggle('off', !d.music); $('rgSfx').parentNode.classList.toggle('off', !d.sound);
+    for (const [id, key, nm] of [['bQMus', 'music', 'Musique'], ['bQSfx', 'sound', 'Effets']]) {
+      const b = $(id); b.setAttribute('aria-pressed', d[key] ? 'true' : 'false'); b.textContent = `${nm} : ${d[key] ? 'oui' : 'non'}`; b.classList.toggle('mute', !d[key]);
+    }
+  },
   resume() { if (this.g.state !== 'pause') return; this.g.state = 'play'; $('sPause').hidden = true; },
   toTitle() {
     const g = this.g; g.reset('title'); g.state = 'title';
@@ -451,6 +471,7 @@ const UI = {
   },
   openSettings() {
     const d = Save.d;
+    this.syncSound();
     $('stStats').textContent = `${d.plays} partie${d.plays > 1 ? 's' : ''} · ${d.lit} étoiles rallumées · ${d.perfects} Parfaits · ${d.totalDust} poussières récoltées`;
     $('sSettings').hidden = false;
   },

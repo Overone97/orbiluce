@@ -264,6 +264,13 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .memw p{margin:4px 0 0;font-style:italic;font-size:14.5px;line-height:1.4;color:#f1e8ff}
 .memw p.locked{font-style:normal;color:var(--mute);opacity:.6;font-size:13px}
 #tJourDot[hidden]{display:none}
+.vol{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 4px;font-size:16px}
+.vol span{flex:0 0 auto;min-width:118px;text-align:left}.vol.lv2 span{color:var(--mute);font-size:14.5px;padding-left:14px}
+.tg>span{text-align:left;flex:1;padding-right:12px}
+.vol b{flex:0 0 52px;text-align:right;font-size:14px;color:var(--mute);font-weight:600}
+.vol input{flex:1;min-width:0;accent-color:#ffc46b;height:30px;cursor:pointer}
+.vol.off{opacity:.4}
+.qsnd{margin:4px 0 2px}.qsnd .btn.mute{opacity:.55;text-decoration:line-through}
 .streak{display:inline-block;margin-left:6px;font-size:12.5px;padding:2px 8px;border-radius:99px;background:rgba(255,210,122,.14);color:var(--amber)}
 .streak.todo{background:rgba(255,143,184,.14);color:#ff9fc4}
 .streak::before{content:'✦ '}
@@ -340,6 +347,10 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
   <div class="card narrow">
     <h2>Pause</h2>
     <button id="bResume" class="btn primary big">Reprendre</button>
+    <div class="row two qsnd">
+      <button id="bQMus" class="btn ghost small" aria-pressed="true">Musique</button>
+      <button id="bQSfx" class="btn ghost small" aria-pressed="true">Effets</button>
+    </div>
     <button id="bQuit" class="btn ghost">Abandonner la partie</button>
   </div>
 </section>
@@ -460,8 +471,13 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 <section id="sSettings" class="screen dim" hidden>
   <div class="card">
     <header><h2>Réglages</h2><button class="close" data-close aria-label="Fermer">×</button></header>
-    <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
+    <h3>Son</h3>
+    <div class="vol"><span>Volume général</span><input type="range" id="rgVol" min="0" max="100" step="5" aria-label="Volume général"><b id="vVol"></b></div>
     <label class="tg"><span>Musique</span><input type="checkbox" id="tgMusic"><i></i></label>
+    <div class="vol lv2"><span>Volume</span><input type="range" id="rgMus" min="0" max="100" step="5" aria-label="Volume de la musique"><b id="vMus"></b></div>
+    <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
+    <div class="vol lv2"><span>Volume</span><input type="range" id="rgSfx" min="0" max="100" step="5" aria-label="Volume des effets"><b id="vSfx"></b></div>
+    <h3>Jeu</h3>
     <label class="tg"><span>Vibrations</span><input type="checkbox" id="tgVib"><i></i></label>
     <label class="tg"><span>Effets réduits <small class="fine">(sans secousses ni flashs)</small></span><input type="checkbox" id="tgCalm"><i></i></label>
     <h3>Comment jouer</h3>
@@ -475,7 +491,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.8 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.9 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -583,6 +599,7 @@ const Save = (() => {
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
     online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
+    vol: 1, volM: 0.8, volS: 1,
     calm: (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0,
   });
   let raw = null;
@@ -806,7 +823,7 @@ const Sfx = {
   musicTimer: 0, nextBar: 0, bar: 0, intensity: 0,
 
   init() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && this.wanted()) this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { return; }
@@ -815,8 +832,8 @@ const Sfx = {
     comp.threshold.value = -14; comp.ratio.value = 4;
     this.out = c.createGain(); this.out.gain.value = 0.9;
     this.out.connect(comp); comp.connect(c.destination);
-    this.sfx = c.createGain(); this.sfx.gain.value = Save.d.sound ? 1 : 0; this.sfx.connect(this.out);
-    this.mus = c.createGain(); this.mus.gain.value = Save.d.music ? 0.55 : 0; this.mus.connect(this.out);
+    this.sfx = c.createGain(); this.sfx.connect(this.out);
+    this.mus = c.createGain(); this.mus.connect(this.out);
     // Réverbe : réponse impulsionnelle générée (bruit à décroissance exponentielle).
     const len = c.sampleRate * 2.8, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -825,16 +842,32 @@ const Sfx = {
     }
     this.verb = c.createConvolver(); this.verb.buffer = ir;
     const wet = c.createGain(); wet.gain.value = 0.5; this.verb.connect(wet); wet.connect(this.out);
+    // Chaque bus a son propre envoi vers la réverbe : couper la musique coupe aussi son écho.
+    this.musVerb = c.createGain(); this.musVerb.connect(this.verb);
+    this.sfxVerb = c.createGain(); this.sfxVerb.connect(this.verb);
+    this.apply(true);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const nd = this.noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     this.nextBar = c.currentTime + 0.2;
     this.musicTimer = setInterval(() => this.schedule(), 60);
   },
-  setSound(on) { if (this.sfx) this.sfx.gain.value = on ? 1 : 0; },
-  setMusic(on) { if (this.mus) this.mus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.3); },
+  // Réglages du panneau Son : volume général, musique, effets (interrupteur + curseur chacun)
+  wanted() { const d = Save.d; return d.vol > 0 && ((d.sound && d.volS > 0) || (d.music && d.volM > 0)); },
+  apply(now) {
+    if (!this.ctx) return;
+    const d = Save.d, t = this.ctx.currentTime, k = now ? 0.001 : 0.08;
+    const m = d.music ? d.volM : 0, s = d.sound ? d.volS : 0;
+    this.out.gain.setTargetAtTime(0.9 * d.vol, t, k);
+    this.mus.gain.setTargetAtTime(0.55 * m, t, k); this.musVerb.gain.setTargetAtTime(m, t, k);
+    this.sfx.gain.setTargetAtTime(s, t, k); this.sfxVerb.gain.setTargetAtTime(s, t, k);
+    // Tout est coupé : le moteur audio s'arrête (plus aucun son, et moins de batterie)
+    if (!this.wanted()) this.suspend(); else this.resume();
+  },
+  setSound() { this.apply(); },
+  setMusic() { this.apply(); },
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); },
+  resume() { if (this.ctx && this.ctx.state !== 'running' && this.wanted() && !document.hidden) this.ctx.resume().catch(() => {}); },
 
   midi: n => 440 * Math.pow(2, (n - 69) / 12),
 
@@ -845,7 +878,7 @@ const Sfx = {
     g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(dest);
-    if (verb) { const s = c.createGain(); s.gain.value = verb; g.connect(s); s.connect(this.verb); }
+    if (verb) { const s = c.createGain(); s.gain.value = verb; g.connect(s); s.connect(dest === this.mus ? this.musVerb : this.sfxVerb); }
     o.start(t0); o.stop(t0 + dur + 0.05);
     return o;
   },
@@ -919,6 +952,8 @@ const Sfx = {
   schedule() {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
+    // Musique coupée : on ne programme rien (on garde juste la mesure à jour)
+    if (!Save.d.music || !Save.d.volM || !Save.d.vol) { this.nextBar = c.currentTime + 0.2; return; }
     while (this.nextBar < c.currentTime + 0.25) {
       const T = this.THEMES[this.theme] || this.THEMES[0], barLen = 60 / T.bpm * 4, chords = T.chords;
       const t0 = this.nextBar, ch = chords[this.bar % 4];
@@ -932,7 +967,7 @@ const Sfx = {
         g.gain.linearRampToValueAtTime(0.028, t0 + barLen - 0.2);
         g.gain.linearRampToValueAtTime(0.0001, t0 + barLen + 0.9);
         o.connect(f); f.connect(g); g.connect(this.mus);
-        const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.verb);
+        const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.musVerb);
         o.start(t0); o.stop(t0 + barLen + 1);
       }
       for (let k = 0; k < T.steps; k++) {
@@ -1996,12 +2031,19 @@ const UI = {
     on('bProfile', () => this.openProfile());
     on('bShare', () => this.share());
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.closeOverlays(); }));
+    for (const [id, key, vk] of [['rgVol', 'vol', 'vVol'], ['rgMus', 'volM', 'vMus'], ['rgSfx', 'volS', 'vSfx']]) {
+      const el = $(id);
+      el.addEventListener('input', () => { Save.d[key] = +el.value / 100; Sfx.init(); Sfx.apply(); this.syncSound(); });
+      el.addEventListener('change', () => { Save.write(); if (key !== 'volM') Sfx.ui(); });
+      el.addEventListener('keydown', e => e.stopPropagation());
+    }
+    on('bQMus', () => this.toggleSnd('music'));
+    on('bQSfx', () => this.toggleSnd('sound'));
     for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib'], ['tgCalm', 'calm']]) {
       const el = $(id); el.checked = !!Save.d[key];
       el.addEventListener('change', () => {
         Save.d[key] = el.checked ? 1 : 0; Save.write(); Sfx.init();
-        if (key === 'sound') Sfx.setSound(el.checked);
-        if (key === 'music') Sfx.setMusic(el.checked);
+        if (key === 'sound' || key === 'music') { Sfx.apply(); this.syncSound(); }
       });
     }
     const pn = $('pName');
@@ -2117,7 +2159,20 @@ const UI = {
     $('toasts').appendChild(el); setTimeout(() => el.remove(), 2600);
   },
 
-  pause() { if (this.g.state !== 'play') return; this.g.state = 'pause'; $('sPause').hidden = false; },
+  pause() { if (this.g.state !== 'play') return; this.g.state = 'pause'; this.syncSound(); $('sPause').hidden = false; },
+  // Son : un seul état, affiché partout (Réglages et Pause)
+  toggleSnd(key) { Save.d[key] = Save.d[key] ? 0 : 1; Save.write(); Sfx.init(); Sfx.apply(); this.syncSound(); },
+  syncSound() {
+    const d = Save.d, pct = v => Math.round(v * 100) + ' %';
+    $('tgMusic').checked = !!d.music; $('tgSound').checked = !!d.sound;
+    $('rgVol').value = Math.round(d.vol * 100); $('rgMus').value = Math.round(d.volM * 100); $('rgSfx').value = Math.round(d.volS * 100);
+    $('vVol').textContent = pct(d.vol); $('vMus').textContent = pct(d.volM); $('vSfx').textContent = pct(d.volS);
+    $('rgMus').disabled = !d.music; $('rgSfx').disabled = !d.sound;
+    $('rgMus').parentNode.classList.toggle('off', !d.music); $('rgSfx').parentNode.classList.toggle('off', !d.sound);
+    for (const [id, key, nm] of [['bQMus', 'music', 'Musique'], ['bQSfx', 'sound', 'Effets']]) {
+      const b = $(id); b.setAttribute('aria-pressed', d[key] ? 'true' : 'false'); b.textContent = `${nm} : ${d[key] ? 'oui' : 'non'}`; b.classList.toggle('mute', !d[key]);
+    }
+  },
   resume() { if (this.g.state !== 'pause') return; this.g.state = 'play'; $('sPause').hidden = true; },
   toTitle() {
     const g = this.g; g.reset('title'); g.state = 'title';
@@ -2398,6 +2453,7 @@ const UI = {
   },
   openSettings() {
     const d = Save.d;
+    this.syncSound();
     $('stStats').textContent = `${d.plays} partie${d.plays > 1 ? 's' : ''} · ${d.lit} étoiles rallumées · ${d.perfects} Parfaits · ${d.totalDust} poussières récoltées`;
     $('sSettings').hidden = false;
   },
@@ -2903,7 +2959,7 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* bac à sable */ }
 }
-window.__orbiluce = { G, Save, UI, Missions, Shop, Board, Online: () => Online };
+window.__orbiluce = { G, Save, UI, Sfx, Missions, Shop, Board, Online: () => Online };
 
 // Classement partagé du Défi du jour (stockage de l'artifact claude.ai) : pseudo + meilleur score du jour.
 // Absent ailleurs (PWA autonome) : le jeu retombe sur le classement local.

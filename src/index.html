@@ -88,6 +88,10 @@
   <div class="card narrow">
     <h2>Pause</h2>
     <button id="bResume" class="btn primary big">Reprendre</button>
+    <div class="row two qsnd">
+      <button id="bQMus" class="btn ghost small" aria-pressed="true">Musique</button>
+      <button id="bQSfx" class="btn ghost small" aria-pressed="true">Effets</button>
+    </div>
     <button id="bQuit" class="btn ghost">Abandonner la partie</button>
   </div>
 </section>
@@ -208,8 +212,13 @@
 <section id="sSettings" class="screen dim" hidden>
   <div class="card">
     <header><h2>Réglages</h2><button class="close" data-close aria-label="Fermer">×</button></header>
-    <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
+    <h3>Son</h3>
+    <div class="vol"><span>Volume général</span><input type="range" id="rgVol" min="0" max="100" step="5" aria-label="Volume général"><b id="vVol"></b></div>
     <label class="tg"><span>Musique</span><input type="checkbox" id="tgMusic"><i></i></label>
+    <div class="vol lv2"><span>Volume</span><input type="range" id="rgMus" min="0" max="100" step="5" aria-label="Volume de la musique"><b id="vMus"></b></div>
+    <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
+    <div class="vol lv2"><span>Volume</span><input type="range" id="rgSfx" min="0" max="100" step="5" aria-label="Volume des effets"><b id="vSfx"></b></div>
+    <h3>Jeu</h3>
     <label class="tg"><span>Vibrations</span><input type="checkbox" id="tgVib"><i></i></label>
     <label class="tg"><span>Effets réduits <small class="fine">(sans secousses ni flashs)</small></span><input type="checkbox" id="tgCalm"><i></i></label>
     <h3>Comment jouer</h3>
@@ -223,7 +232,7 @@
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.8 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.9 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 

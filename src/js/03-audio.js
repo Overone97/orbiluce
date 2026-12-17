@@ -6,7 +6,7 @@ const Sfx = {
   musicTimer: 0, nextBar: 0, bar: 0, intensity: 0,
 
   init() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && this.wanted()) this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { return; }
@@ -15,8 +15,8 @@ const Sfx = {
     comp.threshold.value = -14; comp.ratio.value = 4;
     this.out = c.createGain(); this.out.gain.value = 0.9;
     this.out.connect(comp); comp.connect(c.destination);
-    this.sfx = c.createGain(); this.sfx.gain.value = Save.d.sound ? 1 : 0; this.sfx.connect(this.out);
-    this.mus = c.createGain(); this.mus.gain.value = Save.d.music ? 0.55 : 0; this.mus.connect(this.out);
+    this.sfx = c.createGain(); this.sfx.connect(this.out);
+    this.mus = c.createGain(); this.mus.connect(this.out);
     // Réverbe : réponse impulsionnelle générée (bruit à décroissance exponentielle).
     const len = c.sampleRate * 2.8, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -25,16 +25,32 @@ const Sfx = {
     }
     this.verb = c.createConvolver(); this.verb.buffer = ir;
     const wet = c.createGain(); wet.gain.value = 0.5; this.verb.connect(wet); wet.connect(this.out);
+    // Chaque bus a son propre envoi vers la réverbe : couper la musique coupe aussi son écho.
+    this.musVerb = c.createGain(); this.musVerb.connect(this.verb);
+    this.sfxVerb = c.createGain(); this.sfxVerb.connect(this.verb);
+    this.apply(true);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const nd = this.noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     this.nextBar = c.currentTime + 0.2;
     this.musicTimer = setInterval(() => this.schedule(), 60);
   },
-  setSound(on) { if (this.sfx) this.sfx.gain.value = on ? 1 : 0; },
-  setMusic(on) { if (this.mus) this.mus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.3); },
+  // Réglages du panneau Son : volume général, musique, effets (interrupteur + curseur chacun)
+  wanted() { const d = Save.d; return d.vol > 0 && ((d.sound && d.volS > 0) || (d.music && d.volM > 0)); },
+  apply(now) {
+    if (!this.ctx) return;
+    const d = Save.d, t = this.ctx.currentTime, k = now ? 0.001 : 0.08;
+    const m = d.music ? d.volM : 0, s = d.sound ? d.volS : 0;
+    this.out.gain.setTargetAtTime(0.9 * d.vol, t, k);
+    this.mus.gain.setTargetAtTime(0.55 * m, t, k); this.musVerb.gain.setTargetAtTime(m, t, k);
+    this.sfx.gain.setTargetAtTime(s, t, k); this.sfxVerb.gain.setTargetAtTime(s, t, k);
+    // Tout est coupé : le moteur audio s'arrête (plus aucun son, et moins de batterie)
+    if (!this.wanted()) this.suspend(); else this.resume();
+  },
+  setSound() { this.apply(); },
+  setMusic() { this.apply(); },
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); },
+  resume() { if (this.ctx && this.ctx.state !== 'running' && this.wanted() && !document.hidden) this.ctx.resume().catch(() => {}); },
 
   midi: n => 440 * Math.pow(2, (n - 69) / 12),
 
@@ -45,7 +61,7 @@ const Sfx = {
     g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(dest);
-    if (verb) { const s = c.createGain(); s.gain.value = verb; g.connect(s); s.connect(this.verb); }
+    if (verb) { const s = c.createGain(); s.gain.value = verb; g.connect(s); s.connect(dest === this.mus ? this.musVerb : this.sfxVerb); }
     o.start(t0); o.stop(t0 + dur + 0.05);
     return o;
   },
@@ -119,6 +135,8 @@ const Sfx = {
   schedule() {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
+    // Musique coupée : on ne programme rien (on garde juste la mesure à jour)
+    if (!Save.d.music || !Save.d.volM || !Save.d.vol) { this.nextBar = c.currentTime + 0.2; return; }
     while (this.nextBar < c.currentTime + 0.25) {
       const T = this.THEMES[this.theme] || this.THEMES[0], barLen = 60 / T.bpm * 4, chords = T.chords;
       const t0 = this.nextBar, ch = chords[this.bar % 4];
@@ -132,7 +150,7 @@ const Sfx = {
         g.gain.linearRampToValueAtTime(0.028, t0 + barLen - 0.2);
         g.gain.linearRampToValueAtTime(0.0001, t0 + barLen + 0.9);
         o.connect(f); f.connect(g); g.connect(this.mus);
-        const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.verb);
+        const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.musVerb);
         o.start(t0); o.stop(t0 + barLen + 1);
       }
       for (let k = 0; k < T.steps; k++) {
