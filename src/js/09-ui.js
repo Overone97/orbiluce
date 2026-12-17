@@ -26,7 +26,12 @@ const UI = {
     on('bPlay', () => this.start('endless'));
     on('bDaily', () => this.openDaily());
     on('bDailyGo', () => this.start('daily'));
-    on('bAgain', () => this.start(this.g.mode, this.g.lvl));
+    on('bAgain', () => this.again());
+    on('bDuel', () => Online.openDuels());
+    on('bGuild', () => Online.openGuild());
+    on('bDuelGo', () => Online.findDuel());
+    on('bOnYes', () => { Save.d.online = 1; Save.write(); $('sOnline').hidden = true; Online.connect(); if (this.afterAsk) { const f = this.afterAsk; this.afterAsk = null; f(); } });
+    on('bOnNo', () => { Save.d.online = -1; Save.write(); $('sOnline').hidden = true; this.afterAsk = null; this.refreshOnline(); });
     on('bNext', () => this.start('adv', this.nextLevel(this.g.lvl)));
     on('bMenu', () => { this.toTitle(); if (this.g.mode === 'adv') this.openAdv(); });
     on('bPause', () => this.pause());
@@ -49,7 +54,7 @@ const UI = {
     const pn = $('pName');
     pn.addEventListener('input', () => {
       const v = pn.value.replace(/[<>]/g, '').slice(0, 16);
-      if (v.trim()) { Save.d.name = v.trim(); Save.d.named = 1; Save.write(); this.refreshTitle(); }
+      if (v.trim()) { Save.d.name = v.trim(); Save.d.named = 1; Save.write(); this.refreshTitle(); Online.profileChanged(); }
     });
     pn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') pn.blur(); });
     $('bReset').addEventListener('click', e => {
@@ -62,12 +67,13 @@ const UI = {
     this.refreshTitle();
   },
 
-  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile'],
-  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile'],
+  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
+  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
   show(id) { for (const s of this.screens) $(s).hidden = s !== id; },
   overlayOpen() { return this.overlays.some(s => !$(s).hidden); },
   closeOverlays() {
     for (const s of this.overlays) $(s).hidden = true;
+    Online.onClose();
     this.resetArm = false; $('bReset').textContent = 'Réinitialiser la progression'; this.refreshTitle();
   },
 
@@ -84,6 +90,7 @@ const UI = {
     $('tAdv').textContent = `${advTotalStars()} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
+    this.refreshOnline();
   },
 
   start(mode, lvl = null) {
@@ -95,7 +102,11 @@ const UI = {
     $('hScore').textContent = '0'; $('hCombo').textContent = ''; $('hDust').textContent = '0';
     $('hRevive').hidden = g.reviveLeft < 1;
     $('hDaily').hidden = mode !== 'daily';
-    $('hProg').hidden = mode !== 'adv';
+    $('hProg').hidden = mode !== 'adv' && mode !== 'duel';
+    if (mode === 'duel') {
+      $('hProg').textContent = lvl.id ? `Fantôme de ${lvl.oppName} : 0 / ${lvl.oppScore}` : 'Défi ouvert : votre fantôme sera envoyé';
+      this.banner(lvl.id ? `Contre ${lvl.oppName}` : 'Nouveau défi', 'Duel');
+    }
     if (mode === 'adv') { this.updProg(g); this.banner(`${WORLDS[lvl.w].name} ${lvl.w + 1}-${lvl.l + 1}`, 'Aventure'); }
     if (mode === 'daily') this.banner(`Défi du ${todayLabel()}`, 'Le même ciel pour tous');
     this.hint(Save.d.tut < 1 ? `${$('tHowTap').textContent} pour vous élancer vers une étoile éteinte` : `${$('tHowTap').textContent} pour vous élancer`);
@@ -106,6 +117,11 @@ const UI = {
     if (v.l + 1 < LEVELS_PER_WORLD) return { w: v.w, l: v.l + 1 };
     return v.w + 1 < WORLDS.length ? { w: v.w + 1, l: 0 } : null;
   },
+  ghostTick(g) {
+    const gh = g.ghost, i = Math.min(gh.length - 1, Math.floor(g.recT / 0.1));
+    $('hProg').textContent = i >= gh.length - 1 ? `Fantôme éteint · à battre : ${g.lvl.oppScore}` : `Fantôme de ${g.lvl.oppName} : ${gh[i][2]}`;
+  },
+  again() { if (this.g.mode === 'duel') Online.findDuel(); else this.start(this.g.mode, this.g.lvl); },
   hint(txt) { const h = $('hint'); h.textContent = txt || ''; h.hidden = !txt; },
   onLaunch(g) {
     if (Save.d.tut < 1 && g.captures === 0) this.hint('Visez le cœur des étoiles…');
@@ -145,13 +161,14 @@ const UI = {
   showOver(r) {
     this.overAt = performance.now();
     $('hud').hidden = true;
-    const adv = r.mode === 'adv', daily = r.mode === 'daily';
+    const adv = r.mode === 'adv', daily = r.mode === 'daily', duel = r.mode === 'duel';
     $('oKicker').textContent = adv ? `${WORLDS[r.level.w].name} ${r.level.w + 1}-${r.level.l + 1} · ${r.won ? 'Niveau réussi' : 'Raté de peu'}`
-      : daily ? `Défi du ${todayLabel()}` : `Zone atteinte : ${ZONES[r.zone].name}`;
+      : daily ? `Défi du ${todayLabel()}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `Zone atteinte : ${ZONES[r.zone].name}`;
     $('oStars').hidden = !adv;
     if (adv) $('oStars').innerHTML = starsHtml(r.won ? r.stars : 0);
     $('oScore').textContent = r.score;
     $('oBest').innerHTML = adv ? (r.won ? `${Math.round(r.ratio * 100)} % de Parfaits` : `${r.lit} / ${levelCfg(r.level.w, r.level.l).len} étoiles`)
+      : duel ? (r.duel.id ? `${esc(r.duel.opp)} : ${r.duel.oppScore}` : (Online.state === 'on' ? 'Un autre joueur affrontera votre fantôme.' : 'Hors ligne : défi non envoyé.'))
       : (r.newBest || r.dailyNew) && r.score > 0 ? '<span class="nb">Nouveau record !</span>'
       : daily ? `Meilleur du jour : ${r.dailyBest}` : `Record : ${r.best}`;
     $('oLit').textContent = r.lit; $('oCombo').textContent = '×' + r.combo; $('oDust').textContent = '+' + r.dust;
@@ -171,7 +188,7 @@ const UI = {
     if (r.levelUps.length) { Sfx.buy(); $('oXP').classList.add('lvup'); } else $('oXP').classList.remove('lvup');
     const nx = adv && r.won ? this.nextLevel(r.level) : null;
     $('bNext').hidden = !nx;
-    $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : 'Rejouer';
+    $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : duel ? 'Duel suivant' : 'Rejouer';
     $('bAgain').className = nx ? 'btn ghost' : 'btn primary big';
     $('bShare').hidden = !daily; $('bShare').textContent = 'Copier mon score';
     this.last = r;
@@ -186,6 +203,7 @@ const UI = {
       if (r.stars < 3) return r.stars === 1 ? 'Visez le cœur : 50 % de Parfaits donnent la 2e étoile.' : 'Encore un effort : 80 % de Parfaits pour la 3e étoile.';
       return '';
     }
+    if (r.mode === 'duel') return r.duel.id && !r.duel.win ? `Il manquait ${r.duel.oppScore - r.score + 1} points pour gagner.` : '';
     if (r.mode === 'daily') {
       const t = TIERS.find(t => t.score > r.dailyBest);
       return t ? `Plus que ${t.score - r.dailyBest} points pour le palier ${t.name}.` : 'Diamant atteint. Défendez votre place au classement.';
@@ -252,7 +270,8 @@ const UI = {
     $('dBoard').innerHTML = b.rows.length
       ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><b>${r.score}</b></li>`).join('')
       : '<li class="fine">Aucun score aujourd\'hui. À vous d\'ouvrir le bal.</li>';
-    $('dBoardNote').textContent = b.shared ? 'Classement partagé avec les joueurs de ce lien.' : 'Vos meilleurs essais du jour sur cet appareil.';
+    $('dBoardNote').textContent = b.shared ? (Board.remote.label || 'Classement partagé avec les joueurs de ce lien.')
+      : Online.state === 'unavailable' ? 'Vos meilleurs essais du jour sur cet appareil.' : 'Vos essais sur cet appareil. Activez le jeu en ligne (Profil) pour le classement mondial.';
   },
 
   // ── Profil
@@ -271,7 +290,20 @@ const UI = {
       next.push(`<div class="up"><div><b>Niveau ${k}</b><span>${sk ? `Apparence ${esc(sk.name)} + ` : ''}${levelReward(k)} poussières</span></div>${sk ? `<span class="orb" style="background:${orbBg(sk)}"></span>` : ''}</div>`);
     }
     $('pNext').innerHTML = next.join('');
+    Online.renderAccount();
     $('sProfile').hidden = false;
+  },
+
+  // ── En ligne : demande de consentement, état du bouton
+  askOnline(then) {
+    if (Online.state === 'unavailable') return false;
+    if (Save.d.online === 1) return false;
+    this.afterAsk = then || null; $('sOnline').hidden = false; return true;
+  },
+  refreshOnline() {
+    const st = Online.state, on = st === 'on';
+    $('tOnline').textContent = st === 'unavailable' ? '' : on ? 'En ligne' : st === 'connecting' ? 'Connexion…' : st === 'error' ? 'Hors ligne (réseau)' : 'Hors ligne';
+    $('tOnline').className = 'onl' + (on ? ' on' : '');
   },
 
   // ── Atelier

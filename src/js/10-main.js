@@ -22,7 +22,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (G.state === 'play') press();
     else if (G.state === 'title' && !UI.overlayOpen()) UI.start('endless');
-    else if (G.state === 'over' && UI.canRestart()) UI.start(G.mode, G.lvl);
+    else if (G.state === 'over' && UI.canRestart()) UI.again();
   } else if (k === 'Escape' || k === 'KeyP') {
     if (G.state === 'play') UI.pause();
     else if (G.state === 'pause') UI.resume();
@@ -50,7 +50,7 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* bac à sable */ }
 }
-window.__orbiluce = { G, Save, UI, Missions, Shop, Board };
+window.__orbiluce = { G, Save, UI, Missions, Shop, Board, Online: () => Online };
 
 // Classement partagé du Défi du jour (stockage de l'artifact claude.ai) : pseudo + meilleur score du jour.
 // Absent ailleurs (PWA autonome) : le jeu retombe sur le classement local.
@@ -82,3 +82,6 @@ window.__orbiluce = { G, Save, UI, Missions, Shop, Board };
     if (Save.d.daily.date === todaySeed() && Save.d.daily.best > 0) Board.submit(Save.d.name, Save.d.daily.best);
   } catch (e) { /* classement local */ }
 })();
+
+// Jeu en ligne (Supabase) si online-config.json est présent à côté du jeu.
+Online.boot();

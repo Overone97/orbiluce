@@ -213,6 +213,31 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 @keyframes fillflash{0%{filter:brightness(2.2)}100%{filter:none}}
 .btn.primary.glow{animation:cta 1.6s ease-in-out infinite}
 @keyframes cta{50%{box-shadow:0 5px 0 #c86f35,0 0 0 8px rgba(255,210,122,.18),0 12px 40px rgba(255,170,80,.6)}}
+
+/* v0.4 : en ligne */
+.onl{display:inline-block;margin-left:8px;font-size:12.5px;color:var(--mute);padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.06)}
+.onl:empty{display:none}
+.onl.on{color:#8dffd8;background:rgba(141,255,216,.1)}
+.onl.on::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#8dffd8;margin-right:5px;vertical-align:1px}
+.gdot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;box-shadow:0 0 10px currentColor;flex:none}
+.board .btn.small{min-height:36px;padding:4px 12px;font-size:14px}
+.swatches{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent}
+.sw.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.5)}
+.gnew{margin:8px 0}
+.gtiers{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;justify-content:center}
+.gtiers span{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--mute)}
+.gtiers span.on{background:rgba(255,210,122,.18);color:var(--amber)}
+.chat{height:190px;overflow-y:auto;text-align:left;background:rgba(0,0,0,.18);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.chat p{margin:0;font-size:14.5px;line-height:1.35;word-wrap:break-word}
+.chat p b{color:var(--amber);font-weight:600}
+.chat p.mine b{color:#8dffd8}
+.chatin{display:flex;gap:8px;margin-top:8px}
+.chatin input{flex:1;min-width:0;font:500 15px var(--font);color:var(--ink);background:rgba(255,255,255,.08);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;-webkit-user-select:text;user-select:text}
+.code{color:var(--amber);letter-spacing:.08em}
+.linkb{background:none;color:var(--mute);text-decoration:underline;font:inherit;padding:0}
+.card a{color:var(--amber)}
+#sDuel .stats{margin:10px 0}
 </style>
 </head>
 <body>
@@ -242,12 +267,16 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
       <button id="bPlay" class="btn ghost">Infini <small id="tBest"></small></button>
       <button id="bDaily" class="btn ghost">Défi du jour <small id="tDaily"></small></button>
     </div>
+    <div class="row two">
+      <button id="bDuel" class="btn ghost">Duels <small>contre un fantôme</small></button>
+      <button id="bGuild" class="btn ghost">Constellation <small>guilde et chat</small></button>
+    </div>
     <div class="row">
       <button id="bShop" class="btn ghost">Atelier</button>
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
       <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
     </div>
-    <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile</p>
+    <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile <span id="tOnline" class="onl"></span></p>
   </div>
 </section>
 
@@ -340,6 +369,35 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     <ul class="stats" id="pStats"></ul>
     <h3>Prochaines récompenses</h3>
     <div id="pNext" class="list"></div>
+    <h3>Compte</h3>
+    <div id="pAcct" class="list"></div>
+  </div>
+</section>
+
+<section id="sDuel" class="screen dim" hidden>
+  <div class="card">
+    <header><h2>Duels</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <p class="fine">Affrontez le fantôme d'un autre joueur sur le même ciel : il a déjà joué, à vous de faire mieux. S'il n'y a personne à défier, votre partie devient un défi pour les autres.</p>
+    <div id="duBody"></div>
+    <button id="bDuelGo" class="btn primary big">Trouver un duel</button>
+  </div>
+</section>
+
+<section id="sGuild" class="screen dim" hidden>
+  <div class="card">
+    <header><h2 id="guTitle">Constellations</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div id="guBody"></div>
+  </div>
+</section>
+
+<section id="sOnline" class="screen dim" hidden>
+  <div class="card narrow">
+    <header><h2>Jouer en ligne ?</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <p>Classement mondial, duels contre des fantômes, Constellations avec chat en direct, et progression sauvegardée en ligne.</p>
+    <p class="fine">Orbiluce crée pour vous un compte invité anonyme. Votre pseudo, votre niveau, vos scores et vos messages de Constellation sont visibles des autres joueurs. Aucune adresse e-mail n'est demandée. Vous pouvez supprimer ce compte à tout moment depuis le Profil.</p>
+    <button id="bOnYes" class="btn primary big">Jouer en ligne</button>
+    <button id="bOnNo" class="btn ghost small">Rester hors ligne</button>
+    <p class="fine"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
   </div>
 </section>
 
@@ -359,7 +417,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.3 · Graphismes, musique et sons générés par le code. Aucune donnée collectée : la progression reste sur cet appareil.</p>
+    <p class="fine">Orbiluce v0.4 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -411,6 +469,13 @@ function mix(h1, h2, t) {
   return '#' + [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], t)).toString(16).padStart(2, '0')).join('');
 }
 function todaySeed() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+// Semaine ISO (AAAA*100 + n°), pour l'événement hebdomadaire des Constellations
+function weekKey(dt = new Date()) {
+  const d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate())), day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+  return y * 100 + w;
+}
 function todayLabel() { return new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); }
 function buzz(ms) { try { if (Save.d.vib && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* non supporté */ } }
 
@@ -457,6 +522,7 @@ const Save = (() => {
     up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
+    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '',
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -464,6 +530,7 @@ const Save = (() => {
   d.up = Object.assign(def().up, d.up || {});
   d.owned = Object.assign({ braise: 1 }, d.owned || {});
   d.daily = Object.assign(def().daily, d.daily || {});
+  d.gw = d.gw || { week: 0, claimed: [] }; d.dseen = d.dseen || [];
   d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
   if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
   return {
@@ -941,6 +1008,7 @@ class Renderer {
     for (const st of g.world.stars) if (st.y > top - 80 && st.y < bot + 80) this.drawStar(c, st, g, pal);
 
     if (g.state !== 'over' && p.mode === 'orbit' && (g.state === 'play' || g.state === 'title')) this.drawAim(c, g);
+    if (g.ghost) this.drawGhost(c, g);
     if (p.mode !== 'dead') this.drawLuce(c, g);
     g.fx.draw(c);
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1140,6 +1208,27 @@ class Renderer {
     c.globalAlpha = 1;
   }
 
+  // Fantôme du duel : l'adversaire rejoue sa partie, translucide
+  drawGhost(c, g) {
+    const gh = g.ghost, k = g.recT / 0.1, i = Math.floor(k);
+    if (i >= gh.length - 1) {
+      const a = gh[gh.length - 1], e = (k - gh.length + 1) * 0.1;
+      if (e > 1.2) return;
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, 0.5 - e * 0.4);
+      const r = 20 + e * 60; c.drawImage(Glow.get('#9fd8ff'), a[0] - r, a[1] - r, r * 2, r * 2);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      return;
+    }
+    const a = gh[i], b = gh[i + 1], f = k - i, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45;
+    c.drawImage(Glow.get('#9fd8ff'), x - 26, y - 26, 52, 52);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.55;
+    c.fillStyle = '#d8f0ff'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill();
+    c.globalAlpha = 0.7; c.fillStyle = '#cfe9ff'; c.font = '600 11px Fredoka, sans-serif'; c.textAlign = 'center';
+    c.fillText(g.lvl && g.lvl.oppName ? g.lvl.oppName : '', x, y - 16);
+    c.globalAlpha = 1;
+  }
+
   drawLuce(c, g) {
     const p = g.p, sk = skinOf(Save.d.skin), t = g.t;
     const col = i => sk.rainbow ? `hsl(${(t * 120 + i * 14) % 360},100%,72%)` : sk.c2;
@@ -1183,8 +1272,12 @@ class Game {
     this.mode = mode; this.daily = mode === 'daily'; this.lvl = opt;
     let cfg = null;
     if (mode === 'adv') { cfg = levelCfg(opt.w, opt.l); this.seed = 9000 + opt.w * 97 + opt.l * 13; }
+    else if (mode === 'duel') this.seed = opt.seed >>> 0;
     else this.seed = mode === 'title' ? 7 : mode === 'daily' ? todaySeed() : (Math.random() * 4294967296) >>> 0;
-    this.cfg = cfg;
+    this.cfg = cfg; this.t = 0;
+    // Duel : enregistrement du fantôme (x, y, score toutes les 0,1 s) et fantôme adverse éventuel
+    this.rec = []; this.recT = 0; this.recN = 0;
+    this.ghost = mode === 'duel' && opt.ghost && opt.ghost.length ? opt.ghost : null;
     this.world = new World(this.seed, cfg);
     const h = this.world.home;
     this.p = { mode: 'orbit', star: h, from: null, ang: Math.PI - 0.5, dir: 1, d: h.r + 26, dT: h.r + 26,
@@ -1259,6 +1352,14 @@ class Game {
       p.trail.push({ x: p.x, y: p.y });
       if (p.trail.length > 20) p.trail.shift();
       this.collectMotes(dt);
+    }
+    if (this.mode === 'duel' && this.state === 'play') {
+      this.recT += dt;
+      while (this.recT >= this.recN * 0.1) {
+        if (this.rec.length < 3000) this.rec.push([Math.round(p.x), Math.round(p.y), this.score]);
+        this.recN++;
+        if (this.ghost) UI.ghostTick(this);
+      }
     }
     this.dustChainT -= dt; if (this.dustChainT <= 0) this.dustChain = 0;
 
@@ -1466,6 +1567,18 @@ class Game {
       }
     }
 
+    if (this.mode === 'duel') {
+      const o = this.lvl;
+      r.duel = { id: o.id, opp: o.oppName, oppScore: o.oppScore };
+      r.ghost = this.rec;
+      if (o.id) {
+        const win = this.score > o.oppScore, gain = win ? 30 : 5;
+        r.duel.win = win; d.dust += gain; xp += win ? 20 : 5;
+        if (win) d.duelW++; else d.duelL++;
+        r.rewards.push({ text: win ? `Duel gagné contre ${o.oppName}` : `Duel perdu contre ${o.oppName}`, reward: gain });
+      }
+    }
+
     r.done = Missions.finish(st);
     // Niveau de compte
     d.xp += xp; r.xp = xp;
@@ -1476,6 +1589,7 @@ class Game {
       for (const s of SKINS) if (s.lvl === L && !d.owned[s.id]) { d.owned[s.id] = 1; r.rewards.push({ text: `Apparence ${s.name} débloquée`, reward: 0 }); }
     }
     Save.write();
+    Online.afterRun(r, this);
     UI.showOver(r);
   }
 }
@@ -1601,7 +1715,12 @@ const UI = {
     on('bPlay', () => this.start('endless'));
     on('bDaily', () => this.openDaily());
     on('bDailyGo', () => this.start('daily'));
-    on('bAgain', () => this.start(this.g.mode, this.g.lvl));
+    on('bAgain', () => this.again());
+    on('bDuel', () => Online.openDuels());
+    on('bGuild', () => Online.openGuild());
+    on('bDuelGo', () => Online.findDuel());
+    on('bOnYes', () => { Save.d.online = 1; Save.write(); $('sOnline').hidden = true; Online.connect(); if (this.afterAsk) { const f = this.afterAsk; this.afterAsk = null; f(); } });
+    on('bOnNo', () => { Save.d.online = -1; Save.write(); $('sOnline').hidden = true; this.afterAsk = null; this.refreshOnline(); });
     on('bNext', () => this.start('adv', this.nextLevel(this.g.lvl)));
     on('bMenu', () => { this.toTitle(); if (this.g.mode === 'adv') this.openAdv(); });
     on('bPause', () => this.pause());
@@ -1624,7 +1743,7 @@ const UI = {
     const pn = $('pName');
     pn.addEventListener('input', () => {
       const v = pn.value.replace(/[<>]/g, '').slice(0, 16);
-      if (v.trim()) { Save.d.name = v.trim(); Save.d.named = 1; Save.write(); this.refreshTitle(); }
+      if (v.trim()) { Save.d.name = v.trim(); Save.d.named = 1; Save.write(); this.refreshTitle(); Online.profileChanged(); }
     });
     pn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') pn.blur(); });
     $('bReset').addEventListener('click', e => {
@@ -1637,12 +1756,13 @@ const UI = {
     this.refreshTitle();
   },
 
-  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile'],
-  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile'],
+  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
+  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
   show(id) { for (const s of this.screens) $(s).hidden = s !== id; },
   overlayOpen() { return this.overlays.some(s => !$(s).hidden); },
   closeOverlays() {
     for (const s of this.overlays) $(s).hidden = true;
+    Online.onClose();
     this.resetArm = false; $('bReset').textContent = 'Réinitialiser la progression'; this.refreshTitle();
   },
 
@@ -1659,6 +1779,7 @@ const UI = {
     $('tAdv').textContent = `${advTotalStars()} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
+    this.refreshOnline();
   },
 
   start(mode, lvl = null) {
@@ -1670,7 +1791,11 @@ const UI = {
     $('hScore').textContent = '0'; $('hCombo').textContent = ''; $('hDust').textContent = '0';
     $('hRevive').hidden = g.reviveLeft < 1;
     $('hDaily').hidden = mode !== 'daily';
-    $('hProg').hidden = mode !== 'adv';
+    $('hProg').hidden = mode !== 'adv' && mode !== 'duel';
+    if (mode === 'duel') {
+      $('hProg').textContent = lvl.id ? `Fantôme de ${lvl.oppName} : 0 / ${lvl.oppScore}` : 'Défi ouvert : votre fantôme sera envoyé';
+      this.banner(lvl.id ? `Contre ${lvl.oppName}` : 'Nouveau défi', 'Duel');
+    }
     if (mode === 'adv') { this.updProg(g); this.banner(`${WORLDS[lvl.w].name} ${lvl.w + 1}-${lvl.l + 1}`, 'Aventure'); }
     if (mode === 'daily') this.banner(`Défi du ${todayLabel()}`, 'Le même ciel pour tous');
     this.hint(Save.d.tut < 1 ? `${$('tHowTap').textContent} pour vous élancer vers une étoile éteinte` : `${$('tHowTap').textContent} pour vous élancer`);
@@ -1681,6 +1806,11 @@ const UI = {
     if (v.l + 1 < LEVELS_PER_WORLD) return { w: v.w, l: v.l + 1 };
     return v.w + 1 < WORLDS.length ? { w: v.w + 1, l: 0 } : null;
   },
+  ghostTick(g) {
+    const gh = g.ghost, i = Math.min(gh.length - 1, Math.floor(g.recT / 0.1));
+    $('hProg').textContent = i >= gh.length - 1 ? `Fantôme éteint · à battre : ${g.lvl.oppScore}` : `Fantôme de ${g.lvl.oppName} : ${gh[i][2]}`;
+  },
+  again() { if (this.g.mode === 'duel') Online.findDuel(); else this.start(this.g.mode, this.g.lvl); },
   hint(txt) { const h = $('hint'); h.textContent = txt || ''; h.hidden = !txt; },
   onLaunch(g) {
     if (Save.d.tut < 1 && g.captures === 0) this.hint('Visez le cœur des étoiles…');
@@ -1720,13 +1850,14 @@ const UI = {
   showOver(r) {
     this.overAt = performance.now();
     $('hud').hidden = true;
-    const adv = r.mode === 'adv', daily = r.mode === 'daily';
+    const adv = r.mode === 'adv', daily = r.mode === 'daily', duel = r.mode === 'duel';
     $('oKicker').textContent = adv ? `${WORLDS[r.level.w].name} ${r.level.w + 1}-${r.level.l + 1} · ${r.won ? 'Niveau réussi' : 'Raté de peu'}`
-      : daily ? `Défi du ${todayLabel()}` : `Zone atteinte : ${ZONES[r.zone].name}`;
+      : daily ? `Défi du ${todayLabel()}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `Zone atteinte : ${ZONES[r.zone].name}`;
     $('oStars').hidden = !adv;
     if (adv) $('oStars').innerHTML = starsHtml(r.won ? r.stars : 0);
     $('oScore').textContent = r.score;
     $('oBest').innerHTML = adv ? (r.won ? `${Math.round(r.ratio * 100)} % de Parfaits` : `${r.lit} / ${levelCfg(r.level.w, r.level.l).len} étoiles`)
+      : duel ? (r.duel.id ? `${esc(r.duel.opp)} : ${r.duel.oppScore}` : (Online.state === 'on' ? 'Un autre joueur affrontera votre fantôme.' : 'Hors ligne : défi non envoyé.'))
       : (r.newBest || r.dailyNew) && r.score > 0 ? '<span class="nb">Nouveau record !</span>'
       : daily ? `Meilleur du jour : ${r.dailyBest}` : `Record : ${r.best}`;
     $('oLit').textContent = r.lit; $('oCombo').textContent = '×' + r.combo; $('oDust').textContent = '+' + r.dust;
@@ -1746,7 +1877,7 @@ const UI = {
     if (r.levelUps.length) { Sfx.buy(); $('oXP').classList.add('lvup'); } else $('oXP').classList.remove('lvup');
     const nx = adv && r.won ? this.nextLevel(r.level) : null;
     $('bNext').hidden = !nx;
-    $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : 'Rejouer';
+    $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : duel ? 'Duel suivant' : 'Rejouer';
     $('bAgain').className = nx ? 'btn ghost' : 'btn primary big';
     $('bShare').hidden = !daily; $('bShare').textContent = 'Copier mon score';
     this.last = r;
@@ -1761,6 +1892,7 @@ const UI = {
       if (r.stars < 3) return r.stars === 1 ? 'Visez le cœur : 50 % de Parfaits donnent la 2e étoile.' : 'Encore un effort : 80 % de Parfaits pour la 3e étoile.';
       return '';
     }
+    if (r.mode === 'duel') return r.duel.id && !r.duel.win ? `Il manquait ${r.duel.oppScore - r.score + 1} points pour gagner.` : '';
     if (r.mode === 'daily') {
       const t = TIERS.find(t => t.score > r.dailyBest);
       return t ? `Plus que ${t.score - r.dailyBest} points pour le palier ${t.name}.` : 'Diamant atteint. Défendez votre place au classement.';
@@ -1827,7 +1959,8 @@ const UI = {
     $('dBoard').innerHTML = b.rows.length
       ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><b>${r.score}</b></li>`).join('')
       : '<li class="fine">Aucun score aujourd\'hui. À vous d\'ouvrir le bal.</li>';
-    $('dBoardNote').textContent = b.shared ? 'Classement partagé avec les joueurs de ce lien.' : 'Vos meilleurs essais du jour sur cet appareil.';
+    $('dBoardNote').textContent = b.shared ? (Board.remote.label || 'Classement partagé avec les joueurs de ce lien.')
+      : Online.state === 'unavailable' ? 'Vos meilleurs essais du jour sur cet appareil.' : 'Vos essais sur cet appareil. Activez le jeu en ligne (Profil) pour le classement mondial.';
   },
 
   // ── Profil
@@ -1846,7 +1979,20 @@ const UI = {
       next.push(`<div class="up"><div><b>Niveau ${k}</b><span>${sk ? `Apparence ${esc(sk.name)} + ` : ''}${levelReward(k)} poussières</span></div>${sk ? `<span class="orb" style="background:${orbBg(sk)}"></span>` : ''}</div>`);
     }
     $('pNext').innerHTML = next.join('');
+    Online.renderAccount();
     $('sProfile').hidden = false;
+  },
+
+  // ── En ligne : demande de consentement, état du bouton
+  askOnline(then) {
+    if (Online.state === 'unavailable') return false;
+    if (Save.d.online === 1) return false;
+    this.afterAsk = then || null; $('sOnline').hidden = false; return true;
+  },
+  refreshOnline() {
+    const st = Online.state, on = st === 'on';
+    $('tOnline').textContent = st === 'unavailable' ? '' : on ? 'En ligne' : st === 'connecting' ? 'Connexion…' : st === 'error' ? 'Hors ligne (réseau)' : 'Hors ligne';
+    $('tOnline').className = 'onl' + (on ? ' on' : '');
   },
 
   // ── Atelier
@@ -1892,6 +2038,394 @@ const UI = {
   },
 };
 
+// ── 095-online.js
+// ───────────────────────── En ligne (Supabase) ─────────────────────────
+// Compte invité anonyme (ou Google), sauvegarde cloud, classement mondial du jour,
+// duels en différé contre un fantôme, Constellations (guildes) avec événement hebdo et chat en direct.
+// Actif seulement si online-config.json existe à côté du jeu ET si le joueur a accepté le jeu en ligne.
+// Sinon tout reste local, comme avant.
+
+const GUILD_TIERS = [
+  { lit: 300, dust: 30, name: 'Lueur' },
+  { lit: 1000, dust: 80, name: 'Éclat' },
+  { lit: 3000, dust: 200, name: 'Supernova' },
+];
+const GUILD_COLORS = ['#ffd27a', '#ff8fb8', '#8dffd8', '#7fc4ff', '#c59bff', '#ff9f6b'];
+
+const Online = {
+  sb: null, user: null, cfg: null, profile: null,
+  state: 'unavailable',          // unavailable | off | connecting | on | error
+  chan: null, chanGid: null, lastSend: 0, pushT: 0, busy: false,
+
+  // ── Démarrage
+  async boot() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      const res = await fetch('online-config.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const c = await res.json();
+      if (!c || !/^https:\/\/[^/]+$/.test(String(c.url || '').replace(/\/$/, '')) || !c.key) return;
+      c.url = c.url.replace(/\/$/, '');
+      this.cfg = c;
+    } catch (e) { return; }
+    this.state = 'off';
+    // Retour d'une connexion Google : la session arrive dans l'URL
+    const oauthBack = /[#&?](access_token|code)=/.test(location.href);
+    if (Save.d.online === 1 || oauthBack) { Save.d.online = 1; this.connect(); }
+    else if (!Save.d.online && Save.d.plays >= 2) UI.askOnline();
+    UI.refreshOnline();
+  },
+
+  loadLib() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    return new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = 'vendor/supabase.js'; s.onload = ok; s.onerror = () => ko(new Error('lib'));
+      document.head.appendChild(s);
+    });
+  },
+
+  async connect() {
+    if (!this.cfg || this.state === 'connecting') return;
+    this.state = 'connecting'; UI.refreshOnline();
+    try {
+      if (!this.sb) {
+        await this.loadLib();
+        this.sb = window.supabase.createClient(this.cfg.url, this.cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'orbiluce.auth' },
+        });
+        this.sb.auth.onAuthStateChange((ev, s) => {
+          const prev = this.user && this.user.id;
+          this.user = s ? s.user : null;
+          if (s && prev && prev !== s.user.id) setTimeout(() => this.syncDown(true), 0);
+          if (!$('sProfile').hidden) this.renderAccount();
+        });
+      }
+      let { data: { session } } = await this.sb.auth.getSession();
+      if (!session) {
+        const { data, error } = await this.sb.auth.signInAnonymously();
+        if (error) throw error;
+        session = data.session;
+      }
+      this.user = session.user;
+      if (/[#&?](access_token|code)=/.test(location.href)) history.replaceState(null, '', location.pathname);
+      await this.syncDown(false);
+      Board.remote = this.board();
+      this.state = 'on';
+      if (Save.d.daily.date === todaySeed() && Save.d.daily.best > 0) Board.submit(Save.d.name, Save.d.daily.best);
+    } catch (e) {
+      console.warn('Orbiluce en ligne :', e && e.message);
+      this.state = 'error';
+    }
+    UI.refreshOnline();
+  },
+
+  isGuest() { return !this.user || this.user.is_anonymous || !(this.user.identities || []).length; },
+  uid() { return this.user && this.user.id; },
+
+  // ── Sauvegarde cloud : la progression la plus avancée gagne (XP), puis on pousse l'état local
+  async syncDown(force) {
+    const uid = this.uid(); if (!uid) return;
+    const { data, error } = await this.sb.from('saves').select('data').eq('user_id', uid).maybeSingle();
+    if (error) throw error;
+    if (data && data.data && (force || (data.data.xp | 0) > (Save.d.xp | 0))) this.applySave(data.data);
+    const pr = await this.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    this.profile = pr.data || null;
+    await this.pushNow();
+  },
+  applySave(s) {
+    const keep = { sound: Save.d.sound, music: Save.d.music, vib: Save.d.vib, online: 1 };
+    Object.assign(Save.d, s, keep);
+    Save.write(); UI.refreshTitle();
+    UI.toast('Progression récupérée depuis le cloud');
+  },
+  push() {
+    if (this.state !== 'on') return;
+    clearTimeout(this.pushT);
+    this.pushT = setTimeout(() => this.pushNow().catch(() => {}), 2500);
+  },
+  async pushNow() {
+    const uid = this.uid(); if (!uid) return;
+    const now = new Date().toISOString(), L = levelInfo(Save.d.xp);
+    await Promise.all([
+      this.sb.from('saves').upsert({ user_id: uid, data: Save.d, updated_at: now }),
+      this.sb.from('profiles').upsert({ id: uid, name: Save.d.name.slice(0, 16), level: L.level, updated_at: now }),
+    ]);
+  },
+  profileChanged() { this.push(); },
+
+  // ── Classement mondial du Défi du jour
+  board() {
+    const sb = this.sb, me = () => this.uid();
+    return {
+      label: 'Classement mondial : tous les joueurs d\'Orbiluce.',
+      async top() {
+        const { data, error } = await sb.from('scores').select('user_id,name,best').eq('day', todaySeed())
+          .order('best', { ascending: false }).limit(10);
+        if (error) throw error;
+        return data.map(r => ({ name: r.name, score: r.best, me: r.user_id === me() }));
+      },
+      async submit(name, score) {
+        const day = todaySeed();
+        const { data } = await sb.from('scores').select('best,name').eq('user_id', me()).eq('day', day).maybeSingle();
+        if (data && data.best >= score && data.name === name) return;
+        await sb.from('scores').upsert({ user_id: me(), day, name: String(name).slice(0, 16),
+          best: Math.max(score, data ? data.best : 0), updated_at: new Date().toISOString() });
+      },
+    };
+  },
+
+  // ── Après chaque partie : événement de Constellation, duel, sauvegarde
+  afterRun(r, g) {
+    if (this.state !== 'on') return;
+    const sb = this.sb;
+    (async () => {
+      try {
+        if (g.lit > 0 && this.profile && this.profile.guild_id) await sb.rpc('add_guild_lit', { n: g.lit, wk: weekKey() });
+        if (r.mode === 'duel') {
+          if (r.duel.id) await sb.rpc('finish_duel', { duel: r.duel.id, score: r.score });
+          else if (r.score > 0 && r.ghost.length > 5) {
+            await sb.from('duels').insert({ seed: g.seed, challenger: this.uid(), challenger_name: Save.d.name.slice(0, 16),
+              c_score: r.score, c_ghost: r.ghost });
+          }
+        }
+      } catch (e) { /* réseau */ }
+      this.push();
+    })();
+  },
+
+  // ── Écrans
+  needOnline(box, retry) {
+    if (this.state === 'on') return false;
+    const msg = this.state === 'unavailable' ? 'Le jeu en ligne n\'est pas disponible sur cette version.'
+      : this.state === 'connecting' ? 'Connexion en cours…'
+      : this.state === 'error' ? 'Connexion impossible pour le moment. Vérifiez le réseau.'
+      : 'Activez le jeu en ligne pour défier les autres joueurs.';
+    box.innerHTML = `<p class="fine">${esc(msg)}</p>` + (this.state === 'off' || this.state === 'error'
+      ? '<button class="btn ghost small" id="bGoOnline">Activer le jeu en ligne</button>' : '');
+    const b = box.querySelector('#bGoOnline');
+    if (b) b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui();
+      if (Save.d.online === 1) this.connect().then(retry);
+      else UI.askOnline(() => this.waitOn(retry));
+    });
+    return true;
+  },
+  waitOn(fn) { let n = 0; const t = setInterval(() => { if (this.state === 'on' || ++n > 40) { clearInterval(t); fn(); } }, 250); },
+
+  // Duels
+  async openDuels() {
+    if (Save.d.online !== 1 && this.state === 'off') { if (UI.askOnline(() => this.waitOn(() => this.openDuels()))) return; }
+    $('sDuel').hidden = false;
+    const box = $('duBody'), d = Save.d;
+    $('bDuelGo').hidden = this.state !== 'on';
+    if (this.needOnline(box, () => this.openDuels())) return;
+    box.innerHTML = `<ul class="stats"><li><b>${d.duelW}</b><span>victoires</span></li><li><b>${d.duelL}</b><span>défaites</span></li></ul><p class="fine">Chargement…</p>`;
+    const uid = this.uid();
+    const [mine, taken] = await Promise.all([
+      this.sb.from('duels').select('id,c_score,o_score,opponent_name,status,created_at').eq('challenger', uid).order('created_at', { ascending: false }).limit(6),
+      this.sb.from('duels').select('id,c_score,o_score,challenger_name,status').eq('opponent', uid).eq('status', 'done').order('taken_at', { ascending: false }).limit(6),
+    ]);
+    // Récompense des défis envoyés qui ont été relevés
+    let gained = 0;
+    for (const x of mine.data || []) {
+      if (x.status === 'done' && !d.dseen.includes(x.id)) {
+        d.dseen.push(x.id); const win = x.c_score >= x.o_score; gained += win ? 20 : 3;
+        if (win) d.duelW++; else d.duelL++;
+      }
+    }
+    if (gained) { d.dseen = d.dseen.slice(-60); d.dust += gained; Save.write(); UI.toast(`Défis relevés : +${gained} poussières`); UI.refreshTitle(); }
+    const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(who)}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
+    const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
+      : row(x.status === 'taken' ? (x.opponent_name || 'Un joueur') + ' joue…' : 'Personne encore', x.c_score, null, 'wait'));
+    const got = (taken.data || []).map(x => row(x.challenger_name, x.o_score, x.c_score, x.o_score > x.c_score ? 'win' : 'lose'));
+    box.innerHTML = `<ul class="stats"><li><b>${d.duelW}</b><span>victoires</span></li><li><b>${d.duelL}</b><span>défaites</span></li></ul>`
+      + `<h3>Mes défis envoyés</h3><ol class="board">${sent.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`
+      + `<h3>Duels relevés</h3><ol class="board">${got.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`;
+  },
+  async findDuel() {
+    if (this.state !== 'on' || this.busy) { if (this.state !== 'on') UI.start('duel', { seed: (Math.random() * 4294967296) >>> 0, id: null }); return; }
+    this.busy = true;
+    let duel = null;
+    try {
+      const { data } = await this.sb.rpc('take_duel');
+      if (data && data.id) duel = data;
+    } catch (e) { /* aucun duel */ }
+    this.busy = false;
+    UI.closeOverlays();
+    if (duel) UI.start('duel', { seed: duel.seed, ghost: duel.c_ghost, oppName: duel.challenger_name, oppScore: duel.c_score, id: duel.id });
+    else { UI.start('duel', { seed: (Math.random() * 4294967296) >>> 0, id: null }); UI.toast('Personne à défier : votre partie devient un défi'); }
+  },
+
+  // Constellations
+  async openGuild() {
+    if (Save.d.online !== 1 && this.state === 'off') { if (UI.askOnline(() => this.waitOn(() => this.openGuild()))) return; }
+    $('sGuild').hidden = false;
+    const box = $('guBody');
+    $('guTitle').textContent = 'Constellations';
+    if (this.needOnline(box, () => this.openGuild())) return;
+    box.innerHTML = '<p class="fine">Chargement…</p>';
+    const pr = await this.sb.from('profiles').select('*').eq('id', this.uid()).maybeSingle();
+    this.profile = pr.data || this.profile;
+    const gid = this.profile && this.profile.guild_id;
+    if (gid) return this.renderGuild(gid);
+    this.renderGuildList();
+  },
+  async renderGuildList() {
+    const box = $('guBody'), wk = weekKey();
+    const [gs, st] = await Promise.all([
+      this.sb.from('guilds').select('id,name,color').order('created_at', { ascending: false }).limit(30),
+      this.sb.from('guild_stats').select('guild_id,lit').eq('week', wk),
+    ]);
+    const lit = {}; for (const x of st.data || []) lit[x.guild_id] = x.lit;
+    const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
+    box.innerHTML = `<p class="fine">Rejoignez une Constellation : chaque étoile que vous rallumez compte pour l'événement de la semaine, et vous discutez en direct avec vos coéquipiers.</p>`
+      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(g.name)}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
+      + `<h3>Fonder une Constellation</h3><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
+      + `<div class="swatches">${GUILD_COLORS.map((c, i) => `<button class="sw${i ? '' : ' on'}" data-col="${c}" style="background:${c}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div>`
+      + `<button class="btn primary" id="bGCreate">Fonder</button><p class="fine" id="gErr"></p>`;
+    let col = GUILD_COLORS[0];
+    box.querySelectorAll('[data-col]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); col = b.dataset.col; box.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    box.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.joinGuild(b.dataset.join); }));
+    const inp = $('gName'); inp.addEventListener('keydown', e => e.stopPropagation());
+    $('bGCreate').addEventListener('click', async e => {
+      e.stopPropagation();
+      const name = inp.value.replace(/[<>]/g, '').trim();
+      if (name.length < 3) { $('gErr').textContent = 'Le nom doit faire au moins 3 lettres.'; return; }
+      const { data, error } = await this.sb.from('guilds').insert({ name, color: col, created_by: this.uid() }).select('id').single();
+      if (error) { $('gErr').textContent = /duplicate|unique/i.test(error.message) ? 'Ce nom est déjà pris.' : 'Création impossible pour le moment.'; return; }
+      Sfx.buy(); this.joinGuild(data.id);
+    });
+  },
+  async joinGuild(gid) {
+    await this.sb.from('profiles').update({ guild_id: gid }).eq('id', this.uid());
+    if (this.profile) this.profile.guild_id = gid; else this.profile = { guild_id: gid };
+    this.renderGuild(gid);
+  },
+  async leaveGuild() {
+    await this.sb.from('profiles').update({ guild_id: null }).eq('id', this.uid());
+    if (this.profile) this.profile.guild_id = null;
+    this.unsub(); this.renderGuildList();
+  },
+  async renderGuild(gid) {
+    const box = $('guBody'), wk = weekKey(), d = Save.d;
+    const [g, st, mem, msgs] = await Promise.all([
+      this.sb.from('guilds').select('id,name,color').eq('id', gid).maybeSingle(),
+      this.sb.from('guild_stats').select('lit').eq('guild_id', gid).eq('week', wk).maybeSingle(),
+      this.sb.from('profiles').select('id,name,level').eq('guild_id', gid).order('level', { ascending: false }).limit(30),
+      this.sb.from('messages').select('id,user_id,name,body,created_at').eq('guild_id', gid).order('created_at', { ascending: false }).limit(40),
+    ]);
+    if (!g.data) { if (this.profile) this.profile.guild_id = null; return this.renderGuildList(); }
+    const lit = (st.data && st.data.lit) || 0;
+    // Paliers de l'événement : récompense une fois par semaine et par joueur
+    if (d.gw.week !== wk) d.gw = { week: wk, claimed: [] };
+    let gain = 0;
+    for (const t of GUILD_TIERS) if (lit >= t.lit && !d.gw.claimed.includes(t.lit)) { d.gw.claimed.push(t.lit); d.dust += t.dust; gain += t.dust; }
+    if (gain) { Save.write(); Sfx.buy(); UI.toast(`Événement de Constellation : +${gain} poussières`); UI.refreshTitle(); }
+    const next = GUILD_TIERS.find(t => lit < t.lit), top = next ? next.lit : GUILD_TIERS[GUILD_TIERS.length - 1].lit;
+    $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(g.data.color)}"></span>${esc(g.data.name)}`;
+    box.innerHTML = `<h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
+      + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
+      + `<div class="gtiers">${GUILD_TIERS.map(t => `<span class="${lit >= t.lit ? 'on' : ''}">${t.name} · ${t.lit} ★ · <i class="gem"></i>${t.dust}</span>`).join('')}</div>`
+      + `<h3>Discussion</h3><div class="chat" id="gChat"></div>`
+      + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form>`
+      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(m.name)}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
+      + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
+    const chat = $('gChat');
+    chat.innerHTML = '';
+    for (const m of (msgs.data || []).reverse()) this.addMsg(m);
+    const inp = $('gMsg'); inp.addEventListener('keydown', e => e.stopPropagation());
+    $('gForm').addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const body = inp.value.trim().slice(0, 200);
+      if (!body || performance.now() - this.lastSend < 1500) return;
+      this.lastSend = performance.now(); inp.value = '';
+      const { data, error } = await this.sb.from('messages').insert({ guild_id: gid, user_id: this.uid(), name: Save.d.name.slice(0, 16), body }).select().single();
+      if (error) UI.toast('Message non envoyé'); else this.addMsg(data);
+    });
+    $('bGLeave').addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.leaveGuild(); });
+    this.sub(gid);
+  },
+  addMsg(m) {
+    const chat = $('gChat'); if (!chat || chat.querySelector(`[data-id="${m.id}"]`)) return;
+    const el = document.createElement('p');
+    el.dataset.id = m.id; el.className = m.user_id === this.uid() ? 'mine' : '';
+    el.innerHTML = `<b>${esc(m.name)}</b> ${esc(m.body)}`;
+    chat.appendChild(el); chat.scrollTop = chat.scrollHeight;
+  },
+  sub(gid) {
+    if (this.chan && this.chanGid === gid) return;
+    this.unsub();
+    this.chanGid = gid;
+    this.chan = this.sb.channel('guild-' + gid)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `guild_id=eq.${gid}` }, p => this.addMsg(p.new))
+      .subscribe();
+  },
+  unsub() { if (this.chan) { try { this.sb.removeChannel(this.chan); } catch (e) { /* */ } } this.chan = null; this.chanGid = null; },
+  onClose() { this.unsub(); },
+
+  // ── Compte (écran Profil)
+  renderAccount() {
+    const box = $('pAcct'); if (!box) return;
+    const st = this.state, d = Save.d;
+    if (st === 'unavailable') { box.innerHTML = '<p class="fine">Version hors ligne : la progression reste sur cet appareil.</p>'; return; }
+    if (st !== 'on') {
+      box.innerHTML = `<p class="fine">${st === 'connecting' ? 'Connexion…' : st === 'error' ? 'Connexion impossible pour le moment.' : 'Hors ligne : la progression reste sur cet appareil.'}</p>`
+        + (st === 'connecting' ? '' : '<button class="btn ghost small" id="bAcOn">Activer le jeu en ligne</button>')
+        + '<p class="fine"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>';
+      const b = $('bAcOn');
+      if (b) b.addEventListener('click', e => { e.stopPropagation(); if (d.online === 1) this.connect().then(() => this.renderAccount()); else UI.askOnline(() => this.waitOn(() => this.renderAccount())); });
+      return;
+    }
+    const guest = this.isGuest(), google = !!(this.cfg && this.cfg.google);
+    const ident = guest ? 'Compte invité : sauvegardé en ligne sur cet appareil.' : `Connecté avec Google${this.user.email ? ' (' + esc(this.user.email.replace(/^(.).*(@.*)$/, '$1…$2')) + ')' : ''}.`;
+    box.innerHTML = `<p class="fine">${ident}</p>`
+      + (guest && google ? '<button class="btn primary small" id="bAcLink">Sauvegarder avec Google</button><button class="btn ghost small" id="bAcGoogle">J\'ai déjà un compte Google Orbiluce</button>' : '')
+      + (guest ? `<div class="up"><div><b>Code de récupération</b><span>${d.rc ? `Votre code : <b class="code">${esc(d.rc)}</b>. Notez-le : il permet de retrouver votre progression sur un autre appareil.` : 'Un code à noter pour retrouver votre progression ailleurs.'}</span></div><button class="btn ghost small" id="bAcCode">${d.rc ? 'Nouveau' : 'Créer'}</button></div>` : '')
+      + `<div class="pf gnew"><input id="acCode" maxlength="11" placeholder="Restaurer avec un code" autocomplete="off" spellcheck="false"></div><button class="btn ghost small" id="bAcClaim">Restaurer</button>`
+      + `<p class="fine" id="acMsg"></p>`
+      + `<p class="fine"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <button class="linkb" id="bAcDel">Supprimer mon compte en ligne</button></p>`;
+    const on = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); fn(b); }); };
+    const back = location.origin + location.pathname;
+    on('bAcLink', async () => {
+      const { error } = await this.sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: back } });
+      if (error) $('acMsg').textContent = 'Liaison impossible. Si ce compte Google est déjà utilisé, choisissez « J\'ai déjà un compte ».';
+    });
+    on('bAcGoogle', async () => { await this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } }); });
+    on('bAcCode', async () => {
+      const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = new Uint32Array(10); crypto.getRandomValues(r);
+      const raw = Array.from(r, x => A[x % A.length]).join(''), code = raw.slice(0, 5) + '-' + raw.slice(5);
+      const { error } = await this.sb.rpc('set_recovery', { code });
+      if (error) { $('acMsg').textContent = 'Création du code impossible pour le moment.'; return; }
+      d.rc = code; Save.write(); this.renderAccount();
+    });
+    const ci = $('acCode'); ci.addEventListener('keydown', e => e.stopPropagation());
+    on('bAcClaim', async () => {
+      const raw = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (raw.length !== 10) { $('acMsg').textContent = 'Le code fait 10 caractères (XXXXX-XXXXX).'; return; }
+      const { data, error } = await this.sb.rpc('claim_recovery', { code: raw.slice(0, 5) + '-' + raw.slice(5) });
+      if (error || !data) { $('acMsg').textContent = 'Code inconnu.'; return; }
+      this.applySave(data); d.rc = ''; Save.write();
+      const pr = await this.sb.from('profiles').select('*').eq('id', this.uid()).maybeSingle(); this.profile = pr.data;
+      UI.openProfile();
+    });
+    on('bAcDel', async b => {
+      if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Confirmer : supprimer définitivement le compte en ligne'; return; }
+      await this.sb.rpc('delete_me');
+      await this.sb.auth.signOut();
+      d.online = -1; d.rc = ''; Save.write();
+      this.user = null; this.profile = null; Board.remote = null; this.state = 'off';
+      UI.refreshOnline(); this.renderAccount();
+      UI.toast('Compte en ligne supprimé. La progression reste sur cet appareil.');
+    });
+  },
+};
+
+// Chaque écriture locale est aussi poussée dans le cloud (regroupée, 2,5 s)
+{ const w0 = Save.write; Save.write = () => { w0(); Online.push(); }; }
+
 // ── 10-main.js
 // ───────────────────────── Démarrage, entrées, boucle principale ─────────────────────────
 
@@ -1917,7 +2451,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (G.state === 'play') press();
     else if (G.state === 'title' && !UI.overlayOpen()) UI.start('endless');
-    else if (G.state === 'over' && UI.canRestart()) UI.start(G.mode, G.lvl);
+    else if (G.state === 'over' && UI.canRestart()) UI.again();
   } else if (k === 'Escape' || k === 'KeyP') {
     if (G.state === 'play') UI.pause();
     else if (G.state === 'pause') UI.resume();
@@ -1945,7 +2479,7 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* bac à sable */ }
 }
-window.__orbiluce = { G, Save, UI, Missions, Shop, Board };
+window.__orbiluce = { G, Save, UI, Missions, Shop, Board, Online: () => Online };
 
 // Classement partagé du Défi du jour (stockage de l'artifact claude.ai) : pseudo + meilleur score du jour.
 // Absent ailleurs (PWA autonome) : le jeu retombe sur le classement local.
@@ -1977,6 +2511,9 @@ window.__orbiluce = { G, Save, UI, Missions, Shop, Board };
     if (Save.d.daily.date === todaySeed() && Save.d.daily.best > 0) Board.submit(Save.d.name, Save.d.daily.best);
   } catch (e) { /* classement local */ }
 })();
+
+// Jeu en ligne (Supabase) si online-config.json est présent à côté du jeu.
+Online.boot();
 
 })();</script>
 </body>

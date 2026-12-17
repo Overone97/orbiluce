@@ -40,6 +40,7 @@ const Save = (() => {
     up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
+    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '',
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -47,6 +48,7 @@ const Save = (() => {
   d.up = Object.assign(def().up, d.up || {});
   d.owned = Object.assign({ braise: 1 }, d.owned || {});
   d.daily = Object.assign(def().daily, d.daily || {});
+  d.gw = d.gw || { week: 0, claimed: [] }; d.dseen = d.dseen || [];
   d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
   if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
   return {

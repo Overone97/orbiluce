@@ -101,6 +101,7 @@ class Renderer {
     for (const st of g.world.stars) if (st.y > top - 80 && st.y < bot + 80) this.drawStar(c, st, g, pal);
 
     if (g.state !== 'over' && p.mode === 'orbit' && (g.state === 'play' || g.state === 'title')) this.drawAim(c, g);
+    if (g.ghost) this.drawGhost(c, g);
     if (p.mode !== 'dead') this.drawLuce(c, g);
     g.fx.draw(c);
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -297,6 +298,27 @@ class Renderer {
       c.globalAlpha = 0.55 * (1 - d / len);
       c.beginPath(); c.arc(p.x + tx * d, p.y + ty * d, 1.8, 0, TAU); c.fill();
     }
+    c.globalAlpha = 1;
+  }
+
+  // Fantôme du duel : l'adversaire rejoue sa partie, translucide
+  drawGhost(c, g) {
+    const gh = g.ghost, k = g.recT / 0.1, i = Math.floor(k);
+    if (i >= gh.length - 1) {
+      const a = gh[gh.length - 1], e = (k - gh.length + 1) * 0.1;
+      if (e > 1.2) return;
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, 0.5 - e * 0.4);
+      const r = 20 + e * 60; c.drawImage(Glow.get('#9fd8ff'), a[0] - r, a[1] - r, r * 2, r * 2);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      return;
+    }
+    const a = gh[i], b = gh[i + 1], f = k - i, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45;
+    c.drawImage(Glow.get('#9fd8ff'), x - 26, y - 26, 52, 52);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.55;
+    c.fillStyle = '#d8f0ff'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill();
+    c.globalAlpha = 0.7; c.fillStyle = '#cfe9ff'; c.font = '600 11px Fredoka, sans-serif'; c.textAlign = 'center';
+    c.fillText(g.lvl && g.lvl.oppName ? g.lvl.oppName : '', x, y - 16);
     c.globalAlpha = 1;
   }
 

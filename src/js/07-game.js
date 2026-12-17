@@ -8,8 +8,12 @@ class Game {
     this.mode = mode; this.daily = mode === 'daily'; this.lvl = opt;
     let cfg = null;
     if (mode === 'adv') { cfg = levelCfg(opt.w, opt.l); this.seed = 9000 + opt.w * 97 + opt.l * 13; }
+    else if (mode === 'duel') this.seed = opt.seed >>> 0;
     else this.seed = mode === 'title' ? 7 : mode === 'daily' ? todaySeed() : (Math.random() * 4294967296) >>> 0;
-    this.cfg = cfg;
+    this.cfg = cfg; this.t = 0;
+    // Duel : enregistrement du fantôme (x, y, score toutes les 0,1 s) et fantôme adverse éventuel
+    this.rec = []; this.recT = 0; this.recN = 0;
+    this.ghost = mode === 'duel' && opt.ghost && opt.ghost.length ? opt.ghost : null;
     this.world = new World(this.seed, cfg);
     const h = this.world.home;
     this.p = { mode: 'orbit', star: h, from: null, ang: Math.PI - 0.5, dir: 1, d: h.r + 26, dT: h.r + 26,
@@ -84,6 +88,14 @@ class Game {
       p.trail.push({ x: p.x, y: p.y });
       if (p.trail.length > 20) p.trail.shift();
       this.collectMotes(dt);
+    }
+    if (this.mode === 'duel' && this.state === 'play') {
+      this.recT += dt;
+      while (this.recT >= this.recN * 0.1) {
+        if (this.rec.length < 3000) this.rec.push([Math.round(p.x), Math.round(p.y), this.score]);
+        this.recN++;
+        if (this.ghost) UI.ghostTick(this);
+      }
     }
     this.dustChainT -= dt; if (this.dustChainT <= 0) this.dustChain = 0;
 
@@ -291,6 +303,18 @@ class Game {
       }
     }
 
+    if (this.mode === 'duel') {
+      const o = this.lvl;
+      r.duel = { id: o.id, opp: o.oppName, oppScore: o.oppScore };
+      r.ghost = this.rec;
+      if (o.id) {
+        const win = this.score > o.oppScore, gain = win ? 30 : 5;
+        r.duel.win = win; d.dust += gain; xp += win ? 20 : 5;
+        if (win) d.duelW++; else d.duelL++;
+        r.rewards.push({ text: win ? `Duel gagné contre ${o.oppName}` : `Duel perdu contre ${o.oppName}`, reward: gain });
+      }
+    }
+
     r.done = Missions.finish(st);
     // Niveau de compte
     d.xp += xp; r.xp = xp;
@@ -301,6 +325,7 @@ class Game {
       for (const s of SKINS) if (s.lvl === L && !d.owned[s.id]) { d.owned[s.id] = 1; r.rewards.push({ text: `Apparence ${s.name} débloquée`, reward: 0 }); }
     }
     Save.write();
+    Online.afterRun(r, this);
     UI.showOver(r);
   }
 }

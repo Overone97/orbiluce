@@ -37,7 +37,7 @@ async function run(name, ctxOpts, touch) {
   });
   await page.screenshot({ path: `${out}/${name}-play.png` });
   console.log(name, JSON.stringify(res));
-  if (touch) { await page.tap('canvas'); } else { await page.mouse.click(200, 300); }
+  if (await page.evaluate(() => window.__orbiluce.G.state) === 'play') { if (touch) { await page.tap('canvas'); } else { await page.mouse.click(200, 300); } }
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/${name}-over.png` });
   await ctx.close();

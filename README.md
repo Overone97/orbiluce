@@ -94,3 +94,17 @@ Choix techniques : Canvas 2D + JavaScript sans moteur ni dépendance d'exécutio
 ## Ressources et licences
 
 Aucun asset externe. Tous les visuels sont dessinés par le code (Canvas), toute la musique et tous les sons sont synthétisés (WebAudio), les icônes sont générées par `tools/icons.mjs`. Seule ressource tierce : la police **Fredoka** (SIL Open Font License 1.1), chargée depuis Google Fonts.
+
+## En ligne (v0.4)
+
+Comptes invités (Supabase, connexion anonyme), code de récupération, sauvegarde cloud,
+classement mondial du Défi du jour, duels en différé contre un fantôme, Constellations
+(guildes) avec événement hebdomadaire et chat en direct. Google en option.
+
+- Le jeu en ligne s'active seulement si `docs/online-config.json` existe :
+  `{"url":"https://<projet>.supabase.co","key":"<clé anon/publishable>","google":false}`.
+  Sans ce fichier, tout reste local comme avant.
+- Schéma et règles d'accès (RLS) : `supabase/schema.sql`, à exécuter une fois dans le SQL Editor.
+- Le joueur choisit « Jouer en ligne » ou « Rester hors ligne ». Politique : `confidentialite.html`.
+- Test sans serveur : `node tools/online-mock.mjs` (faux Supabase en mémoire, deux joueurs).
+- supabase-js 2.119.2 (MIT) est embarqué dans `public/vendor/`.

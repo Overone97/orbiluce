@@ -1,0 +1,227 @@
+// Test du mode en ligne contre un faux Supabase en mémoire (REST PostgREST + Auth + Realtime minimal).
+// Deux joueurs (A sur ordinateur, B sur iPhone) : compte invité, sauvegarde, classement, duel avec fantôme,
+// Constellation + chat, code de récupération, suppression de compte.
+import { chromium, devices } from 'playwright';
+const BASE = process.argv[2] || 'http://localhost:8080/';
+const SB = 'https://mock.supabase.co';
+const db = { profiles: [], saves: [], scores: [], duels: [], guilds: [], guild_stats: [], messages: [], recovery: [] };
+const pk = { profiles: ['id'], saves: ['user_id'], scores: ['user_id', 'day'], guild_stats: ['guild_id', 'week'], recovery: ['user_id'] };
+let seq = 1; const uuid = () => `00000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
+const users = {}; const sockets = [];
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const jwt = u => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600, is_anonymous: true })}.sig`;
+const uidOf = req => { const a = req.headers()['authorization'] || ''; const t = a.split(' ')[1] || ''; try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url')).sub; } catch (e) { return null; } };
+const errors = [];
+
+function filt(rows, params) {
+  let out = rows;
+  for (const [k, v] of params) {
+    if (['select', 'order', 'limit', 'on_conflict', 'columns'].includes(k)) continue;
+    const [op, ...rest] = v.split('.'); const val = rest.join('.');
+    out = out.filter(r => {
+      const x = r[k];
+      if (op === 'eq') return String(x) === val;
+      if (op === 'is') return x === null || x === undefined;
+      if (op === 'neq') return String(x) !== val;
+      return true;
+    });
+  }
+  const ord = params.get('order');
+  if (ord) { const [c, dir] = ord.split('.'); out = [...out].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (dir === 'desc' ? -1 : 1)); }
+  if (params.get('limit')) out = out.slice(0, +params.get('limit'));
+  return out;
+}
+const now = () => new Date().toISOString();
+const rpc = {
+  take_duel(u) {
+    const d = db.duels.filter(x => x.challenger !== u && x.status === 'open').sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0];
+    if (!d) return null;
+    Object.assign(d, { status: 'taken', opponent: u, taken_at: now(), opponent_name: (db.profiles.find(p => p.id === u) || {}).name });
+    return d;
+  },
+  finish_duel(u, { duel, score }) { const d = db.duels.find(x => x.id === duel && x.opponent === u && x.status === 'taken'); if (d) Object.assign(d, { o_score: score, status: 'done' }); return d || null; },
+  add_guild_lit(u, { n, wk }) {
+    const g = (db.profiles.find(p => p.id === u) || {}).guild_id; if (!g) return null;
+    let s = db.guild_stats.find(x => x.guild_id === g && x.week === wk); if (!s) db.guild_stats.push(s = { guild_id: g, week: wk, lit: 0 });
+    s.lit += Math.min(Math.max(n, 0), 400); return s.lit;
+  },
+  set_recovery(u, { code }) { db.recovery = db.recovery.filter(r => r.user_id !== u); db.recovery.push({ user_id: u, code_hash: code.toUpperCase() }); return null; },
+  claim_recovery(u, { code }) {
+    const r = db.recovery.find(x => x.code_hash === code.toUpperCase()); if (!r || r.user_id === u) return null;
+    const s = db.saves.find(x => x.user_id === r.user_id), p = db.profiles.find(x => x.id === r.user_id);
+    db.saves = db.saves.filter(x => x.user_id !== u); db.saves.push({ user_id: u, data: s ? s.data : {} });
+    db.profiles = db.profiles.filter(x => x.id !== u); db.profiles.push({ id: u, name: p ? p.name : 'Luce', level: p ? p.level : 1, guild_id: p ? p.guild_id : null });
+    r.user_id = u; return s ? s.data : {};
+  },
+  delete_me(u) { for (const t of Object.keys(db)) db[t] = db[t].filter(r => r.user_id !== u && r.id !== u && r.challenger !== u); delete users[u]; return null; },
+};
+function broadcast(rec) {
+  for (const s of sockets) for (const sub of s.subs) {
+    if (sub.gid !== rec.guild_id) continue;
+    const payload = { ids: [sub.id], data: { type: 'INSERT', schema: 'public', table: 'messages', commit_timestamp: now(), record: rec, columns: [], errors: null } };
+    s.send(sub.topic, 'postgres_changes', payload, null, sub.joinRef);
+  }
+}
+
+async function handle(route) {
+  const req = route.request(), url = new URL(req.url()), path = url.pathname, m = req.method();
+  const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }, body: body === undefined ? '' : JSON.stringify(body) });
+  if (m === 'OPTIONS') return json(undefined, 204);
+  const body = req.postData() ? JSON.parse(req.postData()) : null;
+  if (path === '/auth/v1/signup') {
+    const u = { id: uuid(), aud: 'authenticated', role: 'authenticated', is_anonymous: true, identities: [], app_metadata: {}, user_metadata: {}, created_at: now() };
+    users[u.id] = u; const t = jwt(u);
+    return json({ access_token: t, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r-' + u.id, user: u });
+  }
+  if (path === '/auth/v1/user') { const u = users[uidOf(req)]; return u ? json(u) : json({ msg: 'no' }, 401); }
+  if (path === '/auth/v1/logout') return json(undefined, 204);
+  if (path.startsWith('/auth/v1/token')) { const u = users[(body.refresh_token || '').slice(2)]; return json({ access_token: jwt(u), token_type: 'bearer', expires_in: 3600, refresh_token: body.refresh_token, user: u }); }
+  const u = uidOf(req);
+  if (path.startsWith('/rest/v1/rpc/')) { const fn = path.split('/').pop(); return json(rpc[fn](u, body || {})); }
+  const tbl = path.split('/').pop(); if (!db[tbl]) return json({ message: 'no table ' + tbl }, 404);
+  const P = url.searchParams, single = (req.headers()['accept'] || '').includes('vnd.pgrst.object');
+  const pref = req.headers()['prefer'] || '';
+  let res;
+  if (m === 'GET') {
+    res = filt(db[tbl], P);
+    if (tbl === 'messages') { const g = (db.profiles.find(p => p.id === u) || {}).guild_id; res = res.filter(r => r.guild_id === g); }
+    if (tbl === 'saves') res = res.filter(r => r.user_id === u);
+    res = res.map(r => ({ ...r }));
+  } else if (m === 'POST') {
+    const rows = (Array.isArray(body) ? body : [body]).map(r => ({ ...r }));
+    res = [];
+    for (const r of rows) {
+      if (tbl === 'duels') Object.assign(r, { id: r.id || uuid(), status: 'open', created_at: now() });
+      if (tbl === 'guilds') { if (db.guilds.some(g => g.name === r.name)) return json({ message: 'duplicate key value violates unique constraint', code: '23505' }, 409); Object.assign(r, { id: uuid(), created_at: now() }); }
+      if (tbl === 'messages') Object.assign(r, { id: seq++, created_at: now() });
+      const keys = pk[tbl];
+      const ex = keys && db[tbl].find(x => keys.every(k => String(x[k]) === String(r[k])));
+      if (ex && pref.includes('merge-duplicates')) { Object.assign(ex, r); res.push(ex); }
+      else if (ex) return json({ message: 'duplicate', code: '23505' }, 409);
+      else { db[tbl].push(r); res.push(r); if (tbl === 'messages') broadcast(r); }
+    }
+  } else if (m === 'PATCH') {
+    res = filt(db[tbl], P); for (const r of res) Object.assign(r, body);
+  }
+  if (!pref.includes('return=representation') && m !== 'GET') return json(undefined, 201);
+  if (single) return res.length === 1 ? json(res[0]) : json({ message: 'not single', code: 'PGRST116' }, 406);
+  return json(res);
+}
+
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+async function player(name, opts) {
+  const ctx = await browser.newContext(opts);
+  await ctx.route(/online-config\.json/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: SB, key: 'anon-test', google: true }) }));
+  await ctx.route(SB + '/**', handle);
+  await ctx.routeWebSocket(/mock\.supabase\.co/, ws => {
+    const s = { subs: [], send(topic, event, payload, ref, joinRef) { ws.send(s.arr ? JSON.stringify([joinRef, ref, topic, event, payload]) : JSON.stringify({ topic, event, payload, ref, join_ref: joinRef })); } };
+    sockets.push(s);
+    ws.onMessage(raw => {
+      let m = JSON.parse(raw), arr = Array.isArray(m);
+      s.arr = arr;
+      const [joinRef, ref, topic, event, payload] = arr ? m : [m.join_ref, m.ref, m.topic, m.event, m.payload];
+      if (event === 'phx_join') {
+        const pc = ((payload.config || {}).postgres_changes || []).map((c, i) => ({ id: 100 + i, ...c }));
+        for (const c of pc) { const g = /guild_id=eq\.(.*)/.exec(c.filter || ''); if (g) s.subs.push({ id: c.id, gid: g[1], topic, joinRef }); }
+        s.send(topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } }, ref, joinRef);
+      } else s.send(topic, 'phx_reply', { status: 'ok', response: {} }, ref, joinRef);
+    });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(`[${name}] ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(`[${name}] console: ${m.text()}`); });
+  // Joueur qui a déjà joué 2 parties : la proposition en ligne s'affiche au lancement
+  await page.addInitScript(n => { if (!localStorage.getItem('orbiluce.save.v1')) localStorage.setItem('orbiluce.save.v1', JSON.stringify({ name: n, plays: 2, xp: 50, named: 1 })); }, name);
+  await page.goto(BASE); await page.waitForTimeout(1500);
+  return { ctx, page };
+}
+const log = (...a) => console.log(...a);
+const st = p => p.evaluate(() => { const O = window.__orbiluce.Online(); return O.state; });
+// Joue une partie de duel jusqu'à un score, puis meurt
+async function playDuel(page, target) {
+  return page.evaluate(async t => {
+    const { G } = window.__orbiluce;
+    const aimOK = () => { const p = G.p; if (p.mode !== 'orbit') return false; const tx = -Math.sin(p.ang) * p.dir, ty = Math.cos(p.ang) * p.dir;
+      return G.world.stars.some(s => { if (s.lit || s.dead) return false; const rx = s.x - p.x, ry = s.y - p.y, al = rx * tx + ry * ty; return al > 0 && al < 600 && Math.abs(rx * ty - ry * tx) < s.r * 0.5; }); };
+    const t0 = performance.now();
+    while (G.state === 'play' && G.score < t && performance.now() - t0 < 40000) { if (aimOK()) G.launch(); await new Promise(r => setTimeout(r, 8)); }
+    if (G.state === 'play') { G.reviveLeft = 0; G.die('quit'); }
+    while (G.state !== 'over') await new Promise(r => setTimeout(r, 50));
+    return { score: G.score, rec: G.rec.length, ghost: G.ghost ? G.ghost.length : 0 };
+  }, target);
+}
+
+const A = await player('Astra', {});
+log('A dialog visible:', await A.page.isVisible('#sOnline'));
+await A.page.click('#bOnYes'); await A.page.waitForTimeout(1500);
+log('A state:', await st(A.page), 'chip:', await A.page.textContent('#tOnline'));
+log('profiles/saves after A:', db.profiles.length, db.saves.length);
+
+// Duel : A ne trouve personne, sa partie devient un défi
+await A.page.click('#bDuel'); await A.page.waitForTimeout(800);
+await A.page.screenshot({ path: '/tmp/shots/on-duels-A.png' });
+await A.page.click('#bDuelGo'); await A.page.waitForTimeout(600);
+const ra = await playDuel(A.page, 150); await A.page.waitForTimeout(1500);
+log('A duel run:', ra, 'kicker:', await A.page.textContent('#oKicker'), '| duels in db:', db.duels.length, db.duels[0] && db.duels[0].status);
+await A.page.screenshot({ path: '/tmp/shots/on-over-A.png' });
+
+// Daily : A soumet un score au classement mondial
+await A.page.evaluate(() => { const { Board, Save } = window.__orbiluce; Save.d.daily = { date: 0, best: 0 }; return Board.submit(Save.d.name, 321); });
+await A.page.click('#bMenu'); await A.page.waitForTimeout(300);
+
+// Constellation : A fonde « Orion », écrit un message
+await A.page.click('#bGuild'); await A.page.waitForTimeout(800);
+await A.page.fill('#gName', 'Orion'); await A.page.click('#bGCreate'); await A.page.waitForTimeout(1200);
+log('A guild title:', await A.page.textContent('#guTitle'), '| A profile guild:', db.profiles.find(p => p.name === 'Astra').guild_id);
+await A.page.fill('#gMsg', 'Bienvenue dans Orion !'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(800);
+log('A chat:', await A.page.textContent('#gChat'));
+
+// Joueur B (iPhone)
+const B = await player('Bel', devices['iPhone 13']);
+await B.page.tap('#bOnYes'); await B.page.waitForTimeout(1500);
+log('B state:', await st(B.page));
+await B.page.tap('#bDaily'); await B.page.waitForTimeout(1200);
+log('B board:', (await B.page.textContent('#dBoard')).replace(/\s+/g, ' '), '| note:', await B.page.textContent('#dBoardNote'));
+await B.page.screenshot({ path: '/tmp/shots/on-daily-B.png' });
+await B.page.tap('#sDaily [data-close]'); await B.page.waitForTimeout(300);
+// B relève le duel de A
+await B.page.tap('#bDuel'); await B.page.waitForTimeout(800);
+await B.page.tap('#bDuelGo'); await B.page.waitForTimeout(1500);
+log('B hud:', await B.page.textContent('#hProg'));
+await B.page.screenshot({ path: '/tmp/shots/on-ghost-B.png' });
+const rb = await playDuel(B.page, 400); await B.page.waitForTimeout(1500);
+log('B duel run:', rb, 'kicker:', await B.page.textContent('#oKicker'), '| best:', await B.page.textContent('#oBest'), '| duel:', db.duels[0].status, db.duels[0].c_score, db.duels[0].o_score);
+await B.page.screenshot({ path: '/tmp/shots/on-over-B.png' });
+await B.page.tap('#bMenu'); await B.page.waitForTimeout(300);
+// B rejoint Orion et voit le message ; A reçoit la réponse en direct
+await B.page.tap('#bGuild'); await B.page.waitForTimeout(1000);
+await B.page.tap('[data-join]'); await B.page.waitForTimeout(1200);
+log('B chat:', await B.page.textContent('#gChat'));
+await B.page.fill('#gMsg', 'Salut Astra'); await B.page.tap('#gForm button'); await B.page.waitForTimeout(1200);
+log('A chat (live):', await A.page.textContent('#gChat'));
+await B.page.screenshot({ path: '/tmp/shots/on-guild-B.png' });
+log('guild_stats:', JSON.stringify(db.guild_stats));
+
+// A voit le résultat de son défi
+await A.page.click('#sGuild [data-close]'); await A.page.waitForTimeout(300);
+await A.page.click('#bDuel'); await A.page.waitForTimeout(1200);
+log('A duels:', (await A.page.textContent('#duBody')).replace(/\s+/g, ' '));
+
+// Code de récupération : A crée un code, un nouvel appareil C le restaure
+await A.page.click('#sDuel [data-close]'); await A.page.click('#bProfile'); await A.page.waitForTimeout(500);
+await A.page.click('#bAcCode'); await A.page.waitForTimeout(800);
+const code = await A.page.textContent('#pAcct .code');
+await A.page.screenshot({ path: '/tmp/shots/on-profile-A.png' });
+const C = await player('Nouveau', {});
+await C.page.click('#bOnYes'); await C.page.waitForTimeout(1500);
+await C.page.click('#bProfile'); await C.page.waitForTimeout(400);
+await C.page.fill('#acCode', code.toLowerCase()); await C.page.click('#bAcClaim'); await C.page.waitForTimeout(1200);
+log('code', code, '-> C name:', await C.page.inputValue('#pName'));
+
+// Suppression du compte de B
+await B.page.tap('#sGuild [data-close]'); await B.page.tap('#bProfile'); await B.page.waitForTimeout(400);
+await B.page.tap('#bAcDel'); await B.page.tap('#bAcDel'); await B.page.waitForTimeout(1200);
+log('B after delete:', await st(B.page), '| B rows left:', db.profiles.filter(p => p.name === 'Bel').length, db.saves.length);
+
+log(errors.length ? 'ERRORS\n' + errors.join('\n') : 'Aucune erreur');
+await browser.close();
