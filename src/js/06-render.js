@@ -130,7 +130,7 @@ class Renderer {
       for (let i = 0; i < 8; i++) { const a = t * 0.3 + i * Math.PI / 4, L = s.r * (2.4 + 0.4 * Math.sin(t * 2 + i)); c.moveTo(s.x + Math.cos(a) * s.r * 1.2, s.y + Math.sin(a) * s.r * 1.2); c.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); }
       c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       c.fillStyle = 'rgba(255,240,200,0.9)'; c.font = '700 15px Fredoka, sans-serif'; c.textAlign = 'center';
-      c.fillText('Étoile mère', s.x, s.y + s.g + 20);
+      c.fillText(g.mode === 'adv' && g.lvl ? goalName(g.lvl.w, g.lvl.l) : 'Gardienne', s.x, s.y + s.g + 20);
     }
     if (!s.lit) {
       // Zone de capture

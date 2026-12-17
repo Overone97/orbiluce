@@ -8,7 +8,7 @@ const page = await ctx.newPage();
 page.on('pageerror', e => errors.push(e.message));
 await page.goto('http://localhost:8080/index.html'); await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}/1-title.png` });
-await page.tap('#bAdv'); await page.waitForTimeout(400); await page.screenshot({ path: `${out}/2-adv.png` });
+await page.tap('#bAdv'); await page.waitForTimeout(400); if (await page.isVisible('#sStory')) { await page.tap('#bStorySkip'); await page.waitForTimeout(400); } await page.screenshot({ path: `${out}/2-adv.png` });
 const bot = n => page.evaluate(async n => {
   const { G } = window.__orbiluce;
   let t = 0;
@@ -23,7 +23,7 @@ const bot = n => page.evaluate(async n => {
     G.update(1 / 120); t += 1 / 120;
   }
 }, n);
-await page.tap('[data-l="0"]'); await page.waitForTimeout(600); await page.screenshot({ path: `${out}/3-adv-start.png` });
+if (await page.isVisible('[data-l="0"]')) await page.tap('[data-l="0"]'); await page.waitForTimeout(600); await page.screenshot({ path: `${out}/3-adv-start.png` });
 await bot(99); await page.waitForTimeout(2500); await page.screenshot({ path: `${out}/4-adv-win.png` });
 // Monde 3 (Aurore) : débloque et lance pour voir l'atmosphère + éclats
 await page.evaluate(() => { const { Save, UI } = window.__orbiluce; for (let w = 0; w < 3; w++) for (let l = 0; l < 8; l++) Save.d.adv[`${w}-${l}`] = 2; UI.start('adv', { w: 2, l: 4 }); });

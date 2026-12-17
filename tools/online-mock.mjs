@@ -200,7 +200,17 @@ log('B chat:', await B.page.textContent('#gChat'));
 await B.page.fill('#gMsg', 'Salut Astra'); await B.page.tap('#gForm button'); await B.page.waitForTimeout(1200);
 log('A chat (live):', await A.page.textContent('#gChat'));
 await B.page.screenshot({ path: '/tmp/shots/on-guild-B.png' });
-log('guild_stats:', JSON.stringify(db.guild_stats));
+// Événement : B joue une partie Infini, ses étoiles comptent pour Orion
+await B.page.tap('#sGuild [data-close]'); await B.page.waitForTimeout(200);
+await B.page.evaluate(() => window.__orbiluce.UI.start('endless'));
+const re = await playDuel(B.page, 120); await B.page.waitForTimeout(1500);
+log('B endless lit:', await B.page.evaluate(() => window.__orbiluce.G.lit), '-> guild_stats:', JSON.stringify(db.guild_stats));
+await B.page.tap('#bMenu'); await B.page.waitForTimeout(200); await B.page.tap('#bGuild'); await B.page.waitForTimeout(1000);
+// Filtre : A écrit un gros mot, B le voit masqué ; B masque A
+await A.page.fill('#gMsg', 'quelle merde ce trou noir'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(1000);
+log('B sees:', await B.page.textContent('#gChat'));
+await B.page.tap('#gChat p >> nth=0'); await B.page.tap('#gChat p >> nth=0'); await B.page.waitForTimeout(400);
+log('B after mute:', await B.page.textContent('#gChat'));
 
 // A voit le résultat de son défi
 await A.page.click('#sGuild [data-close]'); await A.page.waitForTimeout(300);

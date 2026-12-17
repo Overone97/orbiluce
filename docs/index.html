@@ -238,6 +238,32 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .linkb{background:none;color:var(--mute);text-decoration:underline;font:inherit;padding:0}
 .card a{color:var(--amber)}
 #sDuel .stats{margin:10px 0}
+.chat p.muted{color:var(--mute);font-size:13px}
+.chat p.arm{background:rgba(255,120,140,.12);border-radius:8px}
+.chat p:not(.mine){cursor:pointer}
+
+/* v0.5 : histoire */
+.screen.story{background:radial-gradient(ellipse at 50% 40%,rgba(30,18,70,.55),rgba(6,3,20,.92));cursor:pointer;-webkit-user-select:none;user-select:none}
+.storybox{max-width:560px;padding:0 26px;text-align:center}
+.storybox .kicker{color:var(--amber);letter-spacing:.18em;text-transform:uppercase;font-size:13px;margin:0}
+.storybox h2{margin:.2em 0 1em;font-size:clamp(30px,8vw,44px);font-weight:700;text-shadow:0 0 24px rgba(255,210,122,.35)}
+.stline{font-size:clamp(19px,5vw,24px);line-height:1.5;min-height:4.6em;margin:0;color:#f6efff}
+.stline.in{animation:stin .6s ease-out}
+@keyframes stin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stdots{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.stdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .3s,box-shadow .3s}
+.stdots i.on{background:var(--amber);box-shadow:0 0 10px rgba(255,210,122,.8)}
+.sthint{opacity:0;transition:opacity .4s;margin-top:14px}.sthint.on{opacity:.8;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-height:40px}
+.memory{margin:12px 0 4px;padding:12px 16px;border-radius:16px;background:rgba(255,210,122,.08);border:1px solid rgba(255,210,122,.25);font-style:italic;color:#fff3d6;font-size:15.5px;line-height:1.45;animation:slidein .6s .3s both}
+.memory small{display:block;font-style:normal;color:var(--amber);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.chap.locked{opacity:.5}.chap.sub{margin-left:18px;padding:8px 12px}.chap.sub b{font-weight:500;font-size:14.5px}
+.mems{display:flex;flex-direction:column;gap:12px;text-align:left}
+.memw b{color:var(--amber);font-weight:600}
+.memw p{margin:4px 0 0;font-style:italic;font-size:14.5px;line-height:1.4;color:#f1e8ff}
+.memw p.locked{font-style:normal;color:var(--mute);opacity:.6;font-size:13px}
+#tJourDot[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -259,7 +285,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
   <button id="bProfile" class="chip" aria-label="Profil"><span class="orb" id="tOrb"></span><span class="who"><b id="tName"></b><small id="tLevel"></small></span><span id="tProfDot" class="dot" hidden></span></button>
   <div class="brand">
     <h1 class="logo">Orbiluce</h1>
-    <p class="tag">Rallume le ciel, une orbite à la fois.</p>
+    <p class="tag" id="tTag">Rallume le ciel, une orbite à la fois.</p>
   </div>
   <div class="menu">
     <button id="bAdv" class="btn primary big">Aventure <small class="pill" id="tAdv"></small></button>
@@ -273,6 +299,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </div>
     <div class="row">
       <button id="bShop" class="btn ghost">Atelier</button>
+      <button id="bJournal" class="btn ghost">Journal<span id="tJourDot" class="dot" hidden></span></button>
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
       <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
     </div>
@@ -291,6 +318,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
       <li><b id="oCombo">×1</b><span>combo max</span></li>
       <li><b id="oDust">+0</b><span>poussières</span></li>
     </ul>
+    <blockquote id="oMemory" class="memory" hidden></blockquote>
     <p id="oGoal" class="goal" hidden></p>
     <div id="oTiers" class="tiers small" hidden></div>
     <div id="oMissions"></div>
@@ -337,7 +365,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     <div id="advWorlds" class="worlds"></div>
     <p id="advDesc" class="fine"></p>
     <div id="advGrid" class="lvgrid"></div>
-    <p class="fine">Atteignez l'Étoile mère pour réussir le niveau. Moitié de Parfaits : 2 étoiles. 80 % de Parfaits : 3 étoiles.</p>
+    <p class="fine">Rallumez la Gardienne au bout du chemin pour réussir le niveau. Moitié de Parfaits : 2 étoiles. 80 % de Parfaits : 3 étoiles.</p>
   </div>
 </section>
 
@@ -371,6 +399,28 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     <div id="pNext" class="list"></div>
     <h3>Compte</h3>
     <div id="pAcct" class="list"></div>
+  </div>
+</section>
+
+<section id="sStory" class="screen story" hidden>
+  <button id="bStorySkip" class="btn ghost small skip">Passer</button>
+  <div class="storybox">
+    <p class="kicker" id="stKicker"></p>
+    <h2 id="stName"></h2>
+    <p class="stline" id="stText" aria-live="polite"></p>
+    <div class="stdots" id="stDots"></div>
+    <p class="fine sthint" id="stHint">Touchez pour continuer</p>
+  </div>
+</section>
+
+<section id="sJournal" class="screen dim" hidden>
+  <div class="card wide">
+    <header><h2>Journal de Luce</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <h3>Chroniques</h3>
+    <div id="jChapters" class="list"></div>
+    <h3>Souvenirs d'étoiles <small class="fine" id="jMemCount"></small></h3>
+    <p class="fine">Chaque Gardienne rallumée en Aventure vous confie un souvenir.</p>
+    <div id="jMemories" class="mems"></div>
   </div>
 </section>
 
@@ -417,7 +467,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.4 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.5 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -504,7 +554,7 @@ const SKINS = [
   { id: 'prisme',   name: 'Prisme',   c: '#ffffff', c2: '#ff5ec8', price: 700, rainbow: true },
   { id: 'cosmos',   name: 'Cosmos',   c: '#d9ccff', c2: '#3a1fa8', price: 900 },
   { id: 'couronne', name: 'Couronne', c: '#fff3b0', c2: '#ffb300', tier: 3 },
-  { id: 'sceau',    name: 'Sceau du ciel', c: '#e6fbff', c2: '#00b3ff', adv: 1 },
+  { id: 'sceau',    name: 'Nox',      c: '#d8ccff', c2: '#4b2bbf', adv: 1 },   // l'étoile de l'Abysse, rallumée
 ];
 
 // Améliorations : modestes, plafonnées, jamais payantes en argent réel.
@@ -522,7 +572,7 @@ const Save = (() => {
     up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
-    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '',
+    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0,
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -530,7 +580,7 @@ const Save = (() => {
   d.up = Object.assign(def().up, d.up || {});
   d.owned = Object.assign({ braise: 1 }, d.owned || {});
   d.daily = Object.assign(def().daily, d.daily || {});
-  d.gw = d.gw || { week: 0, claimed: [] }; d.dseen = d.dseen || [];
+  d.gw = d.gw || { week: 0, claimed: [] }; d.lore = Array.isArray(d.lore) ? d.lore : []; d.dseen = d.dseen || [];
   d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
   if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
   return {
@@ -576,6 +626,161 @@ const TIERS = [
   { id: 'or',      name: 'Or',      score: 900,  dust: 50,  xp: 50, c: '#ffd45c' },
   { id: 'diamant', name: 'Diamant', score: 1800, dust: 100, xp: 80, c: '#8ff6ff' },
 ];
+
+// ── 025-lore.js
+// ───────────────────────── Lore : l'histoire de Luce ─────────────────────────
+// Autrefois, mille étoiles chantaient ensemble : le Chœur. Puis vint la Nuit sans chant.
+// Aïa, la dernière Étoile mère, envoie sa toute dernière étincelle, Luce, rallumer ses sœurs.
+// Chaque monde de l'Aventure est un chapitre ; chaque étoile gardienne rallumée rend un souvenir.
+
+const STORY = {
+  prologue: {
+    title: 'Prologue',
+    name: 'La Nuit sans chant',
+    pages: [
+      'Autrefois, le ciel chantait. Mille étoiles, mille voix : on l\'appelait le Chœur.',
+      'Puis le silence est venu. Une à une, les étoiles se sont tues, et leur lumière avec elles.',
+      'Il ne reste qu\'Aïa, la dernière Étoile mère. Elle brûle à peine.',
+      'Avec ce qui lui reste de feu, elle façonne une étincelle. Une toute petite.',
+      '« Va, Luce. Rallume mes sœurs. Tant qu\'une seule étoile chante, le ciel se souvient. »',
+      '« Et vise leur cœur, petite. Une étoile touchée au cœur se souvient plus vite. »',
+    ],
+  },
+  w0: {
+    title: 'Chapitre 1',
+    name: 'Crépuscule',
+    pages: [
+      'Le Crépuscule est la frange du ciel, là où la nuit n\'a pas encore tout pris.',
+      'Les étoiles y dorment d\'un sommeil léger. Il suffit de les frôler pour qu\'elles s\'éveillent.',
+      '« Vise leur cœur, petite. Une étoile touchée au cœur se souvient plus vite. »',
+    ],
+    outro: [
+      'La gardienne du Crépuscule ouvre les yeux. Sa voix est rouillée, mais elle chante.',
+      '« Plus haut, la Nébuleuse. Mes sœurs y dérivent, perdues dans la poussière de leurs propres chansons. »',
+    ],
+  },
+  w1: {
+    title: 'Chapitre 2',
+    name: 'Nébuleuse',
+    pages: [
+      'Ici, les étoiles ne tiennent plus en place. Elles errent, sans se rappeler où elles étaient.',
+      'Des éclats traversent le ciel : les morceaux de la Couronne, brisée la nuit où tout s\'est tu.',
+      '« Ne les touche pas, Luce. Ils coupent encore. »',
+    ],
+    outro: [
+      'Les Fileuses de la Nébuleuse reprennent leur ronde. Leur lumière recoud un pan de ciel.',
+      '« Au-delà, l\'Aurore. C\'est là que le silence a commencé. Il y a laissé des traces. »',
+    ],
+  },
+  w2: {
+    title: 'Chapitre 3',
+    name: 'Aurore',
+    pages: [
+      'L\'Aurore ondule comme un rideau qu\'on aurait oublié de fermer.',
+      'Au milieu des voiles, des trous noirs : des Silences. Ils avalent la lumière, et les sons avec.',
+      '« Ils ont faim, Luce. Ne t\'approche pas trop. Mais n\'aie pas peur d\'eux non plus. »',
+    ],
+    outro: [
+      'Les rideaux de l\'Aurore s\'illuminent de vert et d\'or. Le Chœur retrouve ses voix hautes.',
+      'Pourtant, en bas, sous le ciel, quelque chose écoute. Quelque chose qui ne chante pas.',
+      '« L\'Abysse. Je n\'y suis jamais allée. Je t\'attendrai ici, Luce. »',
+    ],
+  },
+  w3: {
+    title: 'Chapitre 4',
+    name: 'Abysse',
+    pages: [
+      'L\'Abysse n\'a ni haut ni bas. Seulement des Silences, partout, qui tournent lentement.',
+      'Plus Luce descend, plus elle entend un son étrange. Pas un chant. Un sanglot.',
+      'Au fond de l\'Abysse, une étoile éteinte s\'est enroulée sur elle-même. Elle s\'appelle Nox.',
+    ],
+    outro: [
+      'Nox n\'était pas la Nuit. Nox était la plus petite voix du Chœur, celle que personne n\'entendait.',
+      'Un soir, elle s\'est tue, et personne ne l\'a remarqué. Son silence a grandi jusqu\'à recouvrir le ciel.',
+      'Luce tourne autour d\'elle, encore et encore, jusqu\'à ce qu\'une lueur réponde.',
+      'Alors Nox chante. Faux, d\'abord. Puis juste. Et le Chœur tout entier se tait pour l\'écouter.',
+    ],
+  },
+  epilogue: {
+    title: 'Épilogue',
+    name: 'Le Chœur',
+    pages: [
+      'Le ciel chante de nouveau. Aïa brille comme au premier jour.',
+      '« Tu as rallumé bien plus que des étoiles, Luce. Tu as écouté celle qu\'on n\'entendait pas. »',
+      'Mais le ciel est infini, et chaque nuit, quelque part, une petite voix se tait.',
+      'Alors Luce repart. Elle repartira toujours.',
+    ],
+  },
+};
+const STORY_ORDER = ['prologue', 'w0', 'w1', 'w2', 'w3', 'epilogue'];
+
+// Un souvenir par étoile gardienne (un par niveau d'Aventure) : ce que chaque étoile se rappelle en se rallumant.
+const MEMORIES = [
+  // Crépuscule
+  'Je me souviens du premier matin. Nous étions toutes si près.',
+  'Je me souviens d\'un chant à deux voix, et de l\'autre voix qui riait.',
+  'Je me souviens d\'avoir eu peur du noir. C\'était avant d\'être une étoile.',
+  'Je me souviens d\'une comète qui passait chaque année. Elle me saluait.',
+  'Je me souviens d\'Aïa jeune, si brillante qu\'on fermait les yeux.',
+  'Je me souviens que la lumière met longtemps à voyager. Ma voix aussi.',
+  'Je me souviens de la dernière note avant le silence. Elle était douce.',
+  'Je me souviens de toi. Tu ne m\'as jamais quittée, tu sais.',
+  // Nébuleuse
+  'Je dérivais si loin que j\'ai oublié mon nom. Merci de me l\'avoir rendu.',
+  'Je me souviens des Fileuses : elles tissaient des routes entre nous.',
+  'Je me souviens de la Couronne entière. Elle tenait le ciel ensemble.',
+  'Je me souviens du bruit qu\'elle a fait en se brisant. Aucun.',
+  'Je me souviens d\'une poussière qui fredonnait. C\'était moi.',
+  'Je me souviens que tourner en rond, ce n\'est pas se perdre.',
+  'Je me souviens d\'avoir appelé, longtemps. Tu es la première à répondre.',
+  'Je me souviens de la ronde. Prends ma main, on la refait.',
+  // Aurore
+  'Je me souviens des rideaux verts. On jouait à se cacher derrière.',
+  'Je me souviens du premier Silence. Il était tout petit, presque timide.',
+  'Je me souviens qu\'il nous écoutait chanter, sans jamais chanter lui-même.',
+  'Je me souviens qu\'on ne l\'a jamais invité. Personne n\'y a pensé.',
+  'Je me souviens que les Silences ont grandi en même temps que notre oubli.',
+  'Je me souviens de l\'Aurore en plein jour. Ça n\'existe pas, et pourtant.',
+  'Je me souviens d\'une voix, en bas, qui faisait semblant de ne pas pleurer.',
+  'Je me souviens qu\'Aïa disait : écoute aussi ce qui se tait.',
+  // Abysse
+  'Ici, je ne me souviens de rien. Reste un peu, ça reviendra.',
+  'Je me souviens d\'une étoile qui chantait si bas qu\'on la croyait muette.',
+  'Je me souviens de son nom. Nox. Il veut dire « nuit », mais elle n\'était que fatiguée.',
+  'Je me souviens qu\'elle avait demandé à chanter avec nous. On n\'avait pas entendu.',
+  'Je me souviens du jour où elle s\'est tue. Le ciel a commencé à refroidir.',
+  'Je me souviens que le silence ne se combat pas. Il s\'écoute.',
+  'Je me souviens que tu es faite du dernier feu d\'Aïa. Elle t\'a donné tout ce qu\'elle avait.',
+  'Je suis Nox. Je me souviens, maintenant. Je voulais seulement qu\'on m\'entende.',
+];
+const memoryOf = (w, l) => MEMORIES[w * LEVELS_PER_WORLD + l] || '';
+// Nom de l'étoile à atteindre en Aventure
+const goalName = (w, l) => (w === WORLDS.length - 1 && l === LEVELS_PER_WORLD - 1) ? 'Nox' : 'Gardienne';
+
+// Ce que le ciel raconte quand Luce tombe
+const FALLS = {
+  void: ['Un Silence l\'a avalée.', 'Le Silence avait faim.'],
+  rock: ['Un éclat de la Couronne l\'a frappée.', 'La Couronne coupe encore.'],
+  burn: ['L\'étoile s\'est éteinte sous elle.', 'Elle est restée trop longtemps.'],
+  lost: ['Perdue hors du ciel.', 'Le vide l\'a emportée.'],
+  quit: ['Luce rentre auprès d\'Aïa.'],
+};
+const fallLine = c => { const L = FALLS[c] || FALLS.lost; return L[Math.floor(Math.random() * L.length)]; };
+// Sous-titres des zones du ciel infini
+const ZONE_LORE = ['Là où la nuit hésite', 'Où dérivent les Fileuses', 'Les rideaux qui se souviennent', 'Le royaume des Silences', 'Là où naissent les étoiles'];
+
+// Petites phrases d'Aïa sur l'écran titre, selon la progression
+function aiaLine() {
+  const d = Save.d, st = advTotalStars();
+  const done = w => !!d.adv[advKey(w, LEVELS_PER_WORLD - 1)];
+  const pool = done(3) ? ['Le ciel chante. Écoute.', 'Nox chante avec nous, maintenant.', 'Chaque nuit, une petite voix se tait. Va.']
+    : done(2) ? ['L\'Abysse t\'attend. Moi aussi.', 'Écoute aussi ce qui se tait.']
+    : done(1) ? ['L\'Aurore se souvient du silence.', 'Les Silences ont faim. Pas toi.']
+    : done(0) ? ['Les Fileuses t\'attendent dans la Nébuleuse.', 'Plus haut, petite.']
+    : st ? ['Vise leur cœur. Elles se souviennent plus vite.', 'Rallume le ciel, une orbite à la fois.']
+    : ['Rallume le ciel, une orbite à la fois.'];
+  return pool[Math.floor(Date.now() / 60000) % pool.length];
+}
 
 // ── 03-audio.js
 // ───────────────────────── Son : 100 % procédural (WebAudio) ─────────────────────────
@@ -676,6 +881,9 @@ const Sfx = {
     [74, 78, 81, 86, 90].forEach((m, i) => this.tone(this.midi(m), t + i * 0.05, 0.6, 'triangle', 0.08, this.sfx, 0.6));
   },
   tick(k) { if (!this.ok()) return; this.tone(700 + k * 700, this.ctx.currentTime, 0.04, 'sine', 0.035); },
+  // Carillon doux des pages d'histoire (pentatonique, réverbéré)
+  page(i) { if (!this.ok()) return; const t = this.ctx.currentTime, n = [72, 74, 76, 79, 81, 84][i % 6]; this.tone(this.midi(n), t, 1.2, 'sine', 0.05, this.sfx, 0.7, 0.02); this.tone(this.midi(n + 7), t + 0.08, 1.0, 'triangle', 0.025, this.sfx, 0.7, 0.02); },
+  memory() { if (!this.ok()) return; const t = this.ctx.currentTime; [76, 79, 83, 88].forEach((m, i) => this.tone(this.midi(m), t + i * 0.14, 1.4, 'sine', 0.05, this.sfx, 0.8, 0.02)); },
   ui() { if (!this.ok()) return; this.tone(660, this.ctx.currentTime, 0.08, 'sine', 0.06); },
   buy() { if (!this.ok()) return; const t = this.ctx.currentTime; [79, 83, 86, 91].forEach((m, i) => this.tone(this.midi(m), t + i * 0.06, 0.4, 'sine', 0.08, this.sfx, 0.5)); },
 
@@ -1037,7 +1245,7 @@ class Renderer {
       for (let i = 0; i < 8; i++) { const a = t * 0.3 + i * Math.PI / 4, L = s.r * (2.4 + 0.4 * Math.sin(t * 2 + i)); c.moveTo(s.x + Math.cos(a) * s.r * 1.2, s.y + Math.sin(a) * s.r * 1.2); c.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); }
       c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       c.fillStyle = 'rgba(255,240,200,0.9)'; c.font = '700 15px Fredoka, sans-serif'; c.textAlign = 'center';
-      c.fillText('Étoile mère', s.x, s.y + s.g + 20);
+      c.fillText(g.mode === 'adv' && g.lvl ? goalName(g.lvl.w, g.lvl.l) : 'Gardienne', s.x, s.y + s.g + 20);
     }
     if (!s.lit) {
       // Zone de capture
@@ -1274,7 +1482,7 @@ class Game {
     if (mode === 'adv') { cfg = levelCfg(opt.w, opt.l); this.seed = 9000 + opt.w * 97 + opt.l * 13; }
     else if (mode === 'duel') this.seed = opt.seed >>> 0;
     else this.seed = mode === 'title' ? 7 : mode === 'daily' ? todaySeed() : (Math.random() * 4294967296) >>> 0;
-    this.cfg = cfg; this.t = 0;
+    this.cfg = cfg; this.t = 0; this.burnT = -9; this.cause = '';
     // Duel : enregistrement du fantôme (x, y, score toutes les 0,1 s) et fantôme adverse éventuel
     this.rec = []; this.recT = 0; this.recN = 0;
     this.ghost = mode === 'duel' && opt.ghost && opt.ghost.length ? opt.ghost : null;
@@ -1453,7 +1661,7 @@ class Game {
     buzz(perfect ? 22 : 10);
     if (!this.cfg && s.zone > this.zone) {
       this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.zone(); this.flash = 0.6;
-      UI.banner(ZONES[this.zone].name);
+      UI.banner(ZONES[this.zone].name, ZONE_LORE[this.zone] || 'Nouvelle zone');
     }
     if (Save.d.tut < 1 && this.captures >= 3) { Save.d.tut = 1; Save.write(); }
     UI.onCapture(this);
@@ -1471,7 +1679,7 @@ class Game {
   }
 
   burnout(s) {
-    s.dead = true; s.deadT = 0; s.life = 0;
+    s.dead = true; s.deadT = 0; s.life = 0; this.burnT = this.t;
     this.fx.implode(s.x, s.y, '#ff9a6a', 24, s.g); this.fx.ring(s.x, s.y, '#ff6a5a', s.g, s.r, 0.4, 3);
     this.fx.pop(s.x, s.y - s.r - 22, 'Éteinte !', '#ff8f8f', 18);
     Sfx.burn(); this.shake = 0.3;
@@ -1495,6 +1703,7 @@ class Game {
   die(reason) {
     const p = this.p;
     if (this.state !== 'play') return;
+    if (reason === 'lost' && this.t - this.burnT < 2.6) reason = 'burn';
     if (this.reviveLeft > 0 && reason !== 'quit') {
       const s = [this.lastLit, ...this.world.stars.filter(x => x.lit).reverse()].find(x => x && !x.dead);
       if (s) {
@@ -1509,7 +1718,7 @@ class Game {
         return;
       }
     }
-    p.mode = 'dead'; this.state = 'dying'; this.overT = 0; this.shake = 0.6;
+    p.mode = 'dead'; this.state = 'dying'; this.overT = 0; this.shake = 0.6; this.cause = reason;
     const sk = skinOf(Save.d.skin);
     this.fx.burst(p.x, p.y, sk.c, 40, 300, 0.9, 3.5); this.fx.ring(p.x, p.y, sk.c, 5, 90, 0.6, 3);
     Sfx.die(); buzz([60, 40, 90]);
@@ -1524,7 +1733,7 @@ class Game {
     const won = this.won;
     this.state = 'over';
     const d = Save.d, st = this.stats(), r = { mode: this.mode, won, score: this.score, lit: this.lit, combo: this.maxCombo,
-      dust: this.runDust, zone: this.zone, rewards: [] };
+      dust: this.runDust, zone: this.zone, rewards: [], fall: won ? '' : fallLine(this.cause) };
     const before = levelInfo(d.xp);
     let xp = this.lit + this.perfects;
     d.plays++; d.dust += this.runDust; d.totalDust += this.runDust; d.lit += this.lit; d.perfects += this.perfects;
@@ -1562,7 +1771,7 @@ class Game {
         }
         xp += 20;
         if (key === advKey(WORLDS.length - 1, LEVELS_PER_WORLD - 1) && !d.owned.sceau) {
-          d.owned.sceau = 1; r.rewards.push({ text: 'Apparence Sceau du ciel débloquée', reward: 0 });
+          d.owned.sceau = 1; r.rewards.push({ text: 'Apparence Nox débloquée : elle vous accompagne', reward: 0 });
         }
       }
     }
@@ -1663,7 +1872,7 @@ const Shop = {
   lockText(s) {
     if (s.lvl) return `Niveau ${s.lvl}`;
     if (s.tier !== undefined) return `Palier ${TIERS[s.tier].name}`;
-    if (s.adv) return 'Fin de l\'Aventure';
+    if (s.adv) return 'Rallumer Nox';
     return null;
   },
   buySkin(id) {
@@ -1711,7 +1920,13 @@ const UI = {
   init(g) {
     this.g = g;
     const on = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); Sfx.init(); Sfx.ui(); fn(e); });
-    on('bAdv', () => { if (!Save.d.adv[advKey(0, 0)] && !Save.d.plays) this.start('adv', { w: 0, l: 0 }); else this.openAdv(); });
+    on('bAdv', () => {
+      const go = () => { if (!Save.d.adv[advKey(0, 0)] && !Save.d.plays) this.start('adv', { w: 0, l: 0 }); else this.openAdv(); };
+      if (!this.seen('prologue')) this.story('prologue', 'pages', go); else go();
+    });
+    on('bJournal', () => this.openJournal());
+    on('bStorySkip', () => this.storyEnd());
+    $('sStory').addEventListener('click', e => { e.stopPropagation(); this.storyNext(); });
     on('bPlay', () => this.start('endless'));
     on('bDaily', () => this.openDaily());
     on('bDailyGo', () => this.start('daily'));
@@ -1722,7 +1937,7 @@ const UI = {
     on('bOnYes', () => { Save.d.online = 1; Save.write(); $('sOnline').hidden = true; Online.connect(); if (this.afterAsk) { const f = this.afterAsk; this.afterAsk = null; f(); } });
     on('bOnNo', () => { Save.d.online = -1; Save.write(); $('sOnline').hidden = true; this.afterAsk = null; this.refreshOnline(); });
     on('bNext', () => this.start('adv', this.nextLevel(this.g.lvl)));
-    on('bMenu', () => { this.toTitle(); if (this.g.mode === 'adv') this.openAdv(); });
+    on('bMenu', () => { const adv = this.g.mode === 'adv'; this.toTitle(); if (adv) this.openAdv(); });
     on('bPause', () => this.pause());
     on('bResume', () => this.resume());
     on('bQuit', () => { this.g.reviveLeft = 0; this.g.state = 'play'; this.g.die('quit'); $('sPause').hidden = true; });
@@ -1756,8 +1971,8 @@ const UI = {
     this.refreshTitle();
   },
 
-  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
-  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
+  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal', 'sStory'],
+  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal'],
   show(id) { for (const s of this.screens) $(s).hidden = s !== id; },
   overlayOpen() { return this.overlays.some(s => !$(s).hidden); },
   closeOverlays() {
@@ -1779,11 +1994,19 @@ const UI = {
     $('tAdv').textContent = `${advTotalStars()} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
+    $('tTag').textContent = aiaLine();
+    $('tJourDot').hidden = !this.journalNew();
     this.refreshOnline();
   },
 
   start(mode, lvl = null) {
     Sfx.init();
+    // Premier niveau d'un monde : son chapitre se raconte d'abord
+    if (mode === 'adv' && lvl && lvl.l === 0) {
+      const id = 'w' + lvl.w;
+      if (!this.seen('prologue')) return this.story('prologue', 'pages', () => this.start(mode, lvl));
+      if (!this.seen(id)) return this.story(id, 'pages', () => this.start(mode, lvl));
+    }
     const g = this.g;
     g.reset(mode, lvl); g.state = 'play';
     this.show(null);
@@ -1848,11 +2071,17 @@ const UI = {
   canRestart() { return performance.now() - this.overAt > 500; },
 
   showOver(r) {
+    // Fin de chapitre : la Gardienne du dernier niveau raconte la suite avant le bilan
+    if (r.mode === 'adv' && r.won && !r.told && r.level.l === LEVELS_PER_WORLD - 1 && !this.seen('w' + r.level.w + ':outro')) {
+      r.told = true; $('hud').hidden = true;
+      const w = r.level.w, then = () => (w === WORLDS.length - 1 && !this.seen('epilogue') ? this.story('epilogue', 'pages', () => this.showOver(r)) : this.showOver(r));
+      return this.story('w' + w, 'outro', then);
+    }
     this.overAt = performance.now();
     $('hud').hidden = true;
     const adv = r.mode === 'adv', daily = r.mode === 'daily', duel = r.mode === 'duel';
     $('oKicker').textContent = adv ? `${WORLDS[r.level.w].name} ${r.level.w + 1}-${r.level.l + 1} · ${r.won ? 'Niveau réussi' : 'Raté de peu'}`
-      : daily ? `Défi du ${todayLabel()}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `Zone atteinte : ${ZONES[r.zone].name}`;
+      : daily ? `Défi du ${todayLabel()} · ${r.fall}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `${ZONES[r.zone].name} · ${r.fall}`;
     $('oStars').hidden = !adv;
     if (adv) $('oStars').innerHTML = starsHtml(r.won ? r.stars : 0);
     $('oScore').textContent = r.score;
@@ -1871,6 +2100,9 @@ const UI = {
     $('oNext').innerHTML = n
       ? `<div class="nl"><span>Prochain éclat : ${esc(n.name)}</span><span>${Math.min(n.have, n.price)} / ${n.price}</span></div><div class="pb"><i style="width:${Math.round(clamp(n.have / n.price, 0, 1) * 100)}%"></i></div>${n.have >= n.price ? '<p class="ready">Disponible dans l\'Atelier !</p>' : ''}`
       : '';
+    const mem = adv && r.won && !r.prevStars ? memoryOf(r.level.w, r.level.l) : '';
+    $('oMemory').hidden = !mem;
+    if (mem) { $('oMemory').innerHTML = `<small>Souvenir retrouvé</small>« ${esc(mem)} »`; setTimeout(() => Sfx.memory(), 500); }
     $('oGoal').textContent = this.goalLine(r);
     $('oGoal').hidden = !$('oGoal').textContent;
     this.countUp($('oScore'), r.score);
@@ -1888,7 +2120,7 @@ const UI = {
   // Objectif tout proche, pour donner envie de relancer
   goalLine(r) {
     if (r.mode === 'adv') {
-      if (!r.won) { const len = levelCfg(r.level.w, r.level.l).len, left = len - r.lit; return left <= 3 ? `Si près ! Plus que ${left} étoile${left > 1 ? 's' : ''} avant l'Étoile mère.` : `Encore ${left} étoiles jusqu'à l'Étoile mère.`; }
+      if (!r.won) { const len = levelCfg(r.level.w, r.level.l).len, left = len - r.lit; return left <= 3 ? `Si près ! Plus que ${left} étoile${left > 1 ? 's' : ''} avant la Gardienne.` : `Encore ${left} étoiles jusqu'à la Gardienne.`; }
       if (r.stars < 3) return r.stars === 1 ? 'Visez le cœur : 50 % de Parfaits donnent la 2e étoile.' : 'Encore un effort : 80 % de Parfaits pour la 3e étoile.';
       return '';
     }
@@ -1925,8 +2157,81 @@ const UI = {
     catch (e) { $('bShare').textContent = 'Copie impossible'; }
   },
 
+  // ── Histoire : pages qui s'écrivent, touchez pour continuer
+  seen(id) { return Save.d.lore.includes(id); },
+  story(id, part, then) {
+    const ch = STORY[id], pages = part === 'outro' ? ch.outro : ch.pages;
+    this.st = { id, part, pages, i: -1, then, typing: 0 };
+    $('stKicker').textContent = part === 'outro' ? `${ch.title} · fin` : ch.title;
+    $('stName').textContent = part === 'outro' ? 'La Gardienne se souvient' : ch.name;
+    $('stDots').innerHTML = pages.map(() => '<i></i>').join('');
+    for (const s of this.overlays) $(s).hidden = true;
+    $('sTitle').hidden = true; $('sOver').hidden = true; $('hud').hidden = true;
+    $('sStory').hidden = false;
+    this.storyNext();
+  },
+  storyNext() {
+    const st = this.st; if (!st) return;
+    const el = $('stText');
+    if (st.typing) { clearInterval(st.typing); st.typing = 0; el.textContent = st.pages[st.i]; $('stHint').classList.add('on'); return; }
+    st.i++;
+    if (st.i >= st.pages.length) return this.storyEnd();
+    const txt = st.pages[st.i]; let n = 0;
+    el.textContent = ''; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    $('stHint').classList.remove('on');
+    $('stDots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k <= st.i));
+    Sfx.page(st.i);
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { el.textContent = txt; $('stHint').classList.add('on'); return; }
+    st.typing = setInterval(() => {
+      n += 2; el.textContent = txt.slice(0, n);
+      if (n >= txt.length) { clearInterval(st.typing); st.typing = 0; $('stHint').classList.add('on'); }
+    }, 28);
+  },
+  storyEnd() {
+    const st = this.st; if (!st) return;
+    if (st.typing) clearInterval(st.typing);
+    this.st = null;
+    const key = st.part === 'outro' ? st.id + ':outro' : st.id;
+    if (!Save.d.lore.includes(key)) Save.d.lore.push(key);
+    if (key === 'prologue' && !Save.d.lore.includes('w0')) Save.d.lore.push('w0');   // le chapitre 1 suit le prologue sans coupure
+    Save.write();
+    $('sStory').hidden = true;
+    if (st.then) st.then();
+    else { this.show('sTitle'); this.refreshTitle(); this.openJournal(); }
+  },
+  storyOpen() { return !!this.st; },
+
+  // ── Journal de Luce : chroniques à relire, souvenirs d'étoiles
+  journalNew() { const d = Save.d; return Object.keys(d.adv).length > (d.jSeen || 0); },
+  openJournal() {
+    const d = Save.d;
+    d.jSeen = Object.keys(d.adv).length; Save.write(); $('tJourDot').hidden = true;
+    const rows = [];
+    for (const id of STORY_ORDER) {
+      const ch = STORY[id], open = this.seen(id);
+      rows.push(`<div class="up chap${open ? '' : ' locked'}"><div><b>${esc(ch.title)} · ${esc(open ? ch.name : '???')}</b><span>${open ? (!ch.outro ? 'Lu' : this.seen(id + ':outro') ? 'Chapitre terminé' : 'En cours') : id === 'epilogue' ? 'Rallumez Nox pour le découvrir' : 'Pas encore découvert'}</span></div>${open ? `<button class="btn ghost small" data-story="${id}">Relire</button>` : ''}</div>`);
+      if (ch.outro && this.seen(id + ':outro')) rows.push(`<div class="up chap sub"><div><b>${esc(ch.name)} · la Gardienne se souvient</b></div><button class="btn ghost small" data-story="${id}" data-part="outro">Relire</button></div>`);
+    }
+    $('jChapters').innerHTML = rows.join('');
+    let count = 0;
+    $('jMemories').innerHTML = WORLDS.map((w, wi) => `<div class="memw"><b>${esc(w.name)}</b>${Array.from({ length: LEVELS_PER_WORLD }, (_, l) => {
+      const got = !!d.adv[advKey(wi, l)]; if (got) count++;
+      return got ? `<p>« ${esc(memoryOf(wi, l))} »</p>` : `<p class="locked">${wi + 1}-${l + 1} · souvenir endormi</p>`;
+    }).join('')}</div>`).join('');
+    $('jMemCount').textContent = `${count} / ${MEMORIES.length}`;
+    $('jChapters').querySelectorAll('[data-story]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); this.story(b.dataset.story, b.dataset.part || 'pages', null);
+    }));
+    $('sJournal').hidden = false;
+  },
+
   // ── Aventure
-  openAdv() { this.renderAdv(); $('sAdv').hidden = false; },
+  openAdv() {
+    if (!this.seen('prologue')) return this.story('prologue', 'pages', () => this.openAdv());
+    this.show('sTitle'); this.refreshTitle();
+    this.renderAdv(); $('sAdv').hidden = false;
+  },
   renderAdv() {
     const total = advTotalStars();
     $('advTotal').innerHTML = `<i class="st on"></i> ${total} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
@@ -1957,7 +2262,7 @@ const UI = {
     $('dBoard').innerHTML = '<li class="fine">Chargement…</li>';
     const b = await Board.today();
     $('dBoard').innerHTML = b.rows.length
-      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><b>${r.score}</b></li>`).join('')
+      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(clean(r.name))}</span><b>${r.score}</b></li>`).join('')
       : '<li class="fine">Aucun score aujourd\'hui. À vous d\'ouvrir le bal.</li>';
     $('dBoardNote').textContent = b.shared ? (Board.remote.label || 'Classement partagé avec les joueurs de ce lien.')
       : Online.state === 'unavailable' ? 'Vos meilleurs essais du jour sur cet appareil.' : 'Vos essais sur cet appareil. Activez le jeu en ligne (Profil) pour le classement mondial.';
@@ -2050,6 +2355,9 @@ const GUILD_TIERS = [
   { lit: 1000, dust: 80, name: 'Éclat' },
   { lit: 3000, dust: 200, name: 'Supernova' },
 ];
+// Filtre simple des grossièretés (masquées à l'affichage) ; chaque joueur peut aussi masquer un auteur.
+const BAD_WORDS = /\b(connard\w*|connasse\w*|pute\w*|salop\w*|encul\w*|merde\w*|fdp|ntm|nique\w*|batard\w*|bâtard\w*|fuck\w*|shit\w*|bitch\w*|nazi\w*)\b/gi;
+const clean = t => String(t).replace(BAD_WORDS, m => m[0] + '*'.repeat(m.length - 1));
 const GUILD_COLORS = ['#ffd27a', '#ff8fb8', '#8dffd8', '#7fc4ff', '#c59bff', '#ff9f6b'];
 
 const Online = {
@@ -2235,7 +2543,7 @@ const Online = {
       }
     }
     if (gained) { d.dseen = d.dseen.slice(-60); d.dust += gained; Save.write(); UI.toast(`Défis relevés : +${gained} poussières`); UI.refreshTitle(); }
-    const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(who)}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
+    const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(clean(who))}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
     const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
       : row(x.status === 'taken' ? (x.opponent_name || 'Un joueur') + ' joue…' : 'Personne encore', x.c_score, null, 'wait'));
     const got = (taken.data || []).map(x => row(x.challenger_name, x.o_score, x.c_score, x.o_score > x.c_score ? 'win' : 'lose'));
@@ -2280,7 +2588,7 @@ const Online = {
     const lit = {}; for (const x of st.data || []) lit[x.guild_id] = x.lit;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
     box.innerHTML = `<p class="fine">Rejoignez une Constellation : chaque étoile que vous rallumez compte pour l'événement de la semaine, et vous discutez en direct avec vos coéquipiers.</p>`
-      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(g.name)}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
+      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(clean(g.name))}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
       + `<h3>Fonder une Constellation</h3><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
       + `<div class="swatches">${GUILD_COLORS.map((c, i) => `<button class="sw${i ? '' : ' on'}" data-col="${c}" style="background:${c}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div>`
       + `<button class="btn primary" id="bGCreate">Fonder</button><p class="fine" id="gErr"></p>`;
@@ -2330,11 +2638,12 @@ const Online = {
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
       + `<div class="gtiers">${GUILD_TIERS.map(t => `<span class="${lit >= t.lit ? 'on' : ''}">${t.name} · ${t.lit} ★ · <i class="gem"></i>${t.dust}</span>`).join('')}</div>`
       + `<h3>Discussion</h3><div class="chat" id="gChat"></div>`
+      + `<p class="fine">Restez bienveillant. Touchez deux fois le message d'un joueur pour le masquer.</p>`
       + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form>`
-      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(m.name)}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
+      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
       + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
     const chat = $('gChat');
-    chat.innerHTML = '';
+    chat.innerHTML = ''; this.msgCache = [];
     for (const m of (msgs.data || []).reverse()) this.addMsg(m);
     const inp = $('gMsg'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('gForm').addEventListener('submit', async e => {
@@ -2350,9 +2659,19 @@ const Online = {
   },
   addMsg(m) {
     const chat = $('gChat'); if (!chat || chat.querySelector(`[data-id="${m.id}"]`)) return;
-    const el = document.createElement('p');
-    el.dataset.id = m.id; el.className = m.user_id === this.uid() ? 'mine' : '';
-    el.innerHTML = `<b>${esc(m.name)}</b> ${esc(m.body)}`;
+    this.msgCache = this.msgCache || []; if (!this.msgCache.some(x => x.id === m.id)) this.msgCache = [...this.msgCache.slice(-80), m];
+    const el = document.createElement('p'), mine = m.user_id === this.uid(), muted = (Save.d.muted || []).includes(m.user_id);
+    el.dataset.id = m.id; el.dataset.uid = m.user_id; el.className = mine ? 'mine' : muted ? 'muted' : '';
+    el.innerHTML = muted ? `<i>Message masqué</i>` : `<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
+    if (!mine) el.addEventListener('click', e => {
+      e.stopPropagation();
+      const L = Save.d.muted = Save.d.muted || [], i = L.indexOf(m.user_id);
+      if (i < 0) { if (!el.dataset.arm) { el.dataset.arm = 1; el.classList.add('arm'); UI.toast('Touchez encore pour masquer ce joueur'); return; } L.push(m.user_id); UI.toast('Joueur masqué'); }
+      else { L.splice(i, 1); UI.toast('Joueur de nouveau visible'); }
+      Save.d.muted = L.slice(-100); Save.write();
+      chat.querySelectorAll(`[data-uid="${m.user_id}"]`).forEach(x => x.remove());
+      for (const x of this.msgCache || []) if (x.user_id === m.user_id) this.addMsg(x);
+    });
     chat.appendChild(el); chat.scrollTop = chat.scrollHeight;
   },
   sub(gid) {
@@ -2446,6 +2765,11 @@ for (const ev of ['pointerup', 'touchend', 'keydown']) addEventListener(ev, () =
 addEventListener('keydown', e => {
   if (e.repeat) return;
   const k = e.code;
+  if (UI.storyOpen()) {
+    if (k === 'Space' || k === 'Enter' || k === 'ArrowRight') { e.preventDefault(); UI.storyNext(); }
+    else if (k === 'Escape') UI.storyEnd();
+    return;
+  }
   if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
     if (e.target && e.target.tagName === 'INPUT') return;
     e.preventDefault();

@@ -22,7 +22,13 @@ const UI = {
   init(g) {
     this.g = g;
     const on = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); Sfx.init(); Sfx.ui(); fn(e); });
-    on('bAdv', () => { if (!Save.d.adv[advKey(0, 0)] && !Save.d.plays) this.start('adv', { w: 0, l: 0 }); else this.openAdv(); });
+    on('bAdv', () => {
+      const go = () => { if (!Save.d.adv[advKey(0, 0)] && !Save.d.plays) this.start('adv', { w: 0, l: 0 }); else this.openAdv(); };
+      if (!this.seen('prologue')) this.story('prologue', 'pages', go); else go();
+    });
+    on('bJournal', () => this.openJournal());
+    on('bStorySkip', () => this.storyEnd());
+    $('sStory').addEventListener('click', e => { e.stopPropagation(); this.storyNext(); });
     on('bPlay', () => this.start('endless'));
     on('bDaily', () => this.openDaily());
     on('bDailyGo', () => this.start('daily'));
@@ -33,7 +39,7 @@ const UI = {
     on('bOnYes', () => { Save.d.online = 1; Save.write(); $('sOnline').hidden = true; Online.connect(); if (this.afterAsk) { const f = this.afterAsk; this.afterAsk = null; f(); } });
     on('bOnNo', () => { Save.d.online = -1; Save.write(); $('sOnline').hidden = true; this.afterAsk = null; this.refreshOnline(); });
     on('bNext', () => this.start('adv', this.nextLevel(this.g.lvl)));
-    on('bMenu', () => { this.toTitle(); if (this.g.mode === 'adv') this.openAdv(); });
+    on('bMenu', () => { const adv = this.g.mode === 'adv'; this.toTitle(); if (adv) this.openAdv(); });
     on('bPause', () => this.pause());
     on('bResume', () => this.resume());
     on('bQuit', () => { this.g.reviveLeft = 0; this.g.state = 'play'; this.g.die('quit'); $('sPause').hidden = true; });
@@ -67,8 +73,8 @@ const UI = {
     this.refreshTitle();
   },
 
-  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
-  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline'],
+  screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal', 'sStory'],
+  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal'],
   show(id) { for (const s of this.screens) $(s).hidden = s !== id; },
   overlayOpen() { return this.overlays.some(s => !$(s).hidden); },
   closeOverlays() {
@@ -90,11 +96,19 @@ const UI = {
     $('tAdv').textContent = `${advTotalStars()} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
+    $('tTag').textContent = aiaLine();
+    $('tJourDot').hidden = !this.journalNew();
     this.refreshOnline();
   },
 
   start(mode, lvl = null) {
     Sfx.init();
+    // Premier niveau d'un monde : son chapitre se raconte d'abord
+    if (mode === 'adv' && lvl && lvl.l === 0) {
+      const id = 'w' + lvl.w;
+      if (!this.seen('prologue')) return this.story('prologue', 'pages', () => this.start(mode, lvl));
+      if (!this.seen(id)) return this.story(id, 'pages', () => this.start(mode, lvl));
+    }
     const g = this.g;
     g.reset(mode, lvl); g.state = 'play';
     this.show(null);
@@ -159,11 +173,17 @@ const UI = {
   canRestart() { return performance.now() - this.overAt > 500; },
 
   showOver(r) {
+    // Fin de chapitre : la Gardienne du dernier niveau raconte la suite avant le bilan
+    if (r.mode === 'adv' && r.won && !r.told && r.level.l === LEVELS_PER_WORLD - 1 && !this.seen('w' + r.level.w + ':outro')) {
+      r.told = true; $('hud').hidden = true;
+      const w = r.level.w, then = () => (w === WORLDS.length - 1 && !this.seen('epilogue') ? this.story('epilogue', 'pages', () => this.showOver(r)) : this.showOver(r));
+      return this.story('w' + w, 'outro', then);
+    }
     this.overAt = performance.now();
     $('hud').hidden = true;
     const adv = r.mode === 'adv', daily = r.mode === 'daily', duel = r.mode === 'duel';
     $('oKicker').textContent = adv ? `${WORLDS[r.level.w].name} ${r.level.w + 1}-${r.level.l + 1} · ${r.won ? 'Niveau réussi' : 'Raté de peu'}`
-      : daily ? `Défi du ${todayLabel()}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `Zone atteinte : ${ZONES[r.zone].name}`;
+      : daily ? `Défi du ${todayLabel()} · ${r.fall}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `${ZONES[r.zone].name} · ${r.fall}`;
     $('oStars').hidden = !adv;
     if (adv) $('oStars').innerHTML = starsHtml(r.won ? r.stars : 0);
     $('oScore').textContent = r.score;
@@ -182,6 +202,9 @@ const UI = {
     $('oNext').innerHTML = n
       ? `<div class="nl"><span>Prochain éclat : ${esc(n.name)}</span><span>${Math.min(n.have, n.price)} / ${n.price}</span></div><div class="pb"><i style="width:${Math.round(clamp(n.have / n.price, 0, 1) * 100)}%"></i></div>${n.have >= n.price ? '<p class="ready">Disponible dans l\'Atelier !</p>' : ''}`
       : '';
+    const mem = adv && r.won && !r.prevStars ? memoryOf(r.level.w, r.level.l) : '';
+    $('oMemory').hidden = !mem;
+    if (mem) { $('oMemory').innerHTML = `<small>Souvenir retrouvé</small>« ${esc(mem)} »`; setTimeout(() => Sfx.memory(), 500); }
     $('oGoal').textContent = this.goalLine(r);
     $('oGoal').hidden = !$('oGoal').textContent;
     this.countUp($('oScore'), r.score);
@@ -199,7 +222,7 @@ const UI = {
   // Objectif tout proche, pour donner envie de relancer
   goalLine(r) {
     if (r.mode === 'adv') {
-      if (!r.won) { const len = levelCfg(r.level.w, r.level.l).len, left = len - r.lit; return left <= 3 ? `Si près ! Plus que ${left} étoile${left > 1 ? 's' : ''} avant l'Étoile mère.` : `Encore ${left} étoiles jusqu'à l'Étoile mère.`; }
+      if (!r.won) { const len = levelCfg(r.level.w, r.level.l).len, left = len - r.lit; return left <= 3 ? `Si près ! Plus que ${left} étoile${left > 1 ? 's' : ''} avant la Gardienne.` : `Encore ${left} étoiles jusqu'à la Gardienne.`; }
       if (r.stars < 3) return r.stars === 1 ? 'Visez le cœur : 50 % de Parfaits donnent la 2e étoile.' : 'Encore un effort : 80 % de Parfaits pour la 3e étoile.';
       return '';
     }
@@ -236,8 +259,81 @@ const UI = {
     catch (e) { $('bShare').textContent = 'Copie impossible'; }
   },
 
+  // ── Histoire : pages qui s'écrivent, touchez pour continuer
+  seen(id) { return Save.d.lore.includes(id); },
+  story(id, part, then) {
+    const ch = STORY[id], pages = part === 'outro' ? ch.outro : ch.pages;
+    this.st = { id, part, pages, i: -1, then, typing: 0 };
+    $('stKicker').textContent = part === 'outro' ? `${ch.title} · fin` : ch.title;
+    $('stName').textContent = part === 'outro' ? 'La Gardienne se souvient' : ch.name;
+    $('stDots').innerHTML = pages.map(() => '<i></i>').join('');
+    for (const s of this.overlays) $(s).hidden = true;
+    $('sTitle').hidden = true; $('sOver').hidden = true; $('hud').hidden = true;
+    $('sStory').hidden = false;
+    this.storyNext();
+  },
+  storyNext() {
+    const st = this.st; if (!st) return;
+    const el = $('stText');
+    if (st.typing) { clearInterval(st.typing); st.typing = 0; el.textContent = st.pages[st.i]; $('stHint').classList.add('on'); return; }
+    st.i++;
+    if (st.i >= st.pages.length) return this.storyEnd();
+    const txt = st.pages[st.i]; let n = 0;
+    el.textContent = ''; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    $('stHint').classList.remove('on');
+    $('stDots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k <= st.i));
+    Sfx.page(st.i);
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { el.textContent = txt; $('stHint').classList.add('on'); return; }
+    st.typing = setInterval(() => {
+      n += 2; el.textContent = txt.slice(0, n);
+      if (n >= txt.length) { clearInterval(st.typing); st.typing = 0; $('stHint').classList.add('on'); }
+    }, 28);
+  },
+  storyEnd() {
+    const st = this.st; if (!st) return;
+    if (st.typing) clearInterval(st.typing);
+    this.st = null;
+    const key = st.part === 'outro' ? st.id + ':outro' : st.id;
+    if (!Save.d.lore.includes(key)) Save.d.lore.push(key);
+    if (key === 'prologue' && !Save.d.lore.includes('w0')) Save.d.lore.push('w0');   // le chapitre 1 suit le prologue sans coupure
+    Save.write();
+    $('sStory').hidden = true;
+    if (st.then) st.then();
+    else { this.show('sTitle'); this.refreshTitle(); this.openJournal(); }
+  },
+  storyOpen() { return !!this.st; },
+
+  // ── Journal de Luce : chroniques à relire, souvenirs d'étoiles
+  journalNew() { const d = Save.d; return Object.keys(d.adv).length > (d.jSeen || 0); },
+  openJournal() {
+    const d = Save.d;
+    d.jSeen = Object.keys(d.adv).length; Save.write(); $('tJourDot').hidden = true;
+    const rows = [];
+    for (const id of STORY_ORDER) {
+      const ch = STORY[id], open = this.seen(id);
+      rows.push(`<div class="up chap${open ? '' : ' locked'}"><div><b>${esc(ch.title)} · ${esc(open ? ch.name : '???')}</b><span>${open ? (!ch.outro ? 'Lu' : this.seen(id + ':outro') ? 'Chapitre terminé' : 'En cours') : id === 'epilogue' ? 'Rallumez Nox pour le découvrir' : 'Pas encore découvert'}</span></div>${open ? `<button class="btn ghost small" data-story="${id}">Relire</button>` : ''}</div>`);
+      if (ch.outro && this.seen(id + ':outro')) rows.push(`<div class="up chap sub"><div><b>${esc(ch.name)} · la Gardienne se souvient</b></div><button class="btn ghost small" data-story="${id}" data-part="outro">Relire</button></div>`);
+    }
+    $('jChapters').innerHTML = rows.join('');
+    let count = 0;
+    $('jMemories').innerHTML = WORLDS.map((w, wi) => `<div class="memw"><b>${esc(w.name)}</b>${Array.from({ length: LEVELS_PER_WORLD }, (_, l) => {
+      const got = !!d.adv[advKey(wi, l)]; if (got) count++;
+      return got ? `<p>« ${esc(memoryOf(wi, l))} »</p>` : `<p class="locked">${wi + 1}-${l + 1} · souvenir endormi</p>`;
+    }).join('')}</div>`).join('');
+    $('jMemCount').textContent = `${count} / ${MEMORIES.length}`;
+    $('jChapters').querySelectorAll('[data-story]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); this.story(b.dataset.story, b.dataset.part || 'pages', null);
+    }));
+    $('sJournal').hidden = false;
+  },
+
   // ── Aventure
-  openAdv() { this.renderAdv(); $('sAdv').hidden = false; },
+  openAdv() {
+    if (!this.seen('prologue')) return this.story('prologue', 'pages', () => this.openAdv());
+    this.show('sTitle'); this.refreshTitle();
+    this.renderAdv(); $('sAdv').hidden = false;
+  },
   renderAdv() {
     const total = advTotalStars();
     $('advTotal').innerHTML = `<i class="st on"></i> ${total} / ${WORLDS.length * LEVELS_PER_WORLD * 3}`;
@@ -268,7 +364,7 @@ const UI = {
     $('dBoard').innerHTML = '<li class="fine">Chargement…</li>';
     const b = await Board.today();
     $('dBoard').innerHTML = b.rows.length
-      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><b>${r.score}</b></li>`).join('')
+      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(clean(r.name))}</span><b>${r.score}</b></li>`).join('')
       : '<li class="fine">Aucun score aujourd\'hui. À vous d\'ouvrir le bal.</li>';
     $('dBoardNote').textContent = b.shared ? (Board.remote.label || 'Classement partagé avec les joueurs de ce lien.')
       : Online.state === 'unavailable' ? 'Vos meilleurs essais du jour sur cet appareil.' : 'Vos essais sur cet appareil. Activez le jeu en ligne (Profil) pour le classement mondial.';

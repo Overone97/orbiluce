@@ -218,3 +218,29 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .linkb{background:none;color:var(--mute);text-decoration:underline;font:inherit;padding:0}
 .card a{color:var(--amber)}
 #sDuel .stats{margin:10px 0}
+.chat p.muted{color:var(--mute);font-size:13px}
+.chat p.arm{background:rgba(255,120,140,.12);border-radius:8px}
+.chat p:not(.mine){cursor:pointer}
+
+/* v0.5 : histoire */
+.screen.story{background:radial-gradient(ellipse at 50% 40%,rgba(30,18,70,.55),rgba(6,3,20,.92));cursor:pointer;-webkit-user-select:none;user-select:none}
+.storybox{max-width:560px;padding:0 26px;text-align:center}
+.storybox .kicker{color:var(--amber);letter-spacing:.18em;text-transform:uppercase;font-size:13px;margin:0}
+.storybox h2{margin:.2em 0 1em;font-size:clamp(30px,8vw,44px);font-weight:700;text-shadow:0 0 24px rgba(255,210,122,.35)}
+.stline{font-size:clamp(19px,5vw,24px);line-height:1.5;min-height:4.6em;margin:0;color:#f6efff}
+.stline.in{animation:stin .6s ease-out}
+@keyframes stin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stdots{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.stdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .3s,box-shadow .3s}
+.stdots i.on{background:var(--amber);box-shadow:0 0 10px rgba(255,210,122,.8)}
+.sthint{opacity:0;transition:opacity .4s;margin-top:14px}.sthint.on{opacity:.8;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-height:40px}
+.memory{margin:12px 0 4px;padding:12px 16px;border-radius:16px;background:rgba(255,210,122,.08);border:1px solid rgba(255,210,122,.25);font-style:italic;color:#fff3d6;font-size:15.5px;line-height:1.45;animation:slidein .6s .3s both}
+.memory small{display:block;font-style:normal;color:var(--amber);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.chap.locked{opacity:.5}.chap.sub{margin-left:18px;padding:8px 12px}.chap.sub b{font-weight:500;font-size:14.5px}
+.mems{display:flex;flex-direction:column;gap:12px;text-align:left}
+.memw b{color:var(--amber);font-weight:600}
+.memw p{margin:4px 0 0;font-style:italic;font-size:14.5px;line-height:1.4;color:#f1e8ff}
+.memw p.locked{font-style:normal;color:var(--mute);opacity:.6;font-size:13px}
+#tJourDot[hidden]{display:none}

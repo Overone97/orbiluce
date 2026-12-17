@@ -66,7 +66,7 @@ const Shop = {
   lockText(s) {
     if (s.lvl) return `Niveau ${s.lvl}`;
     if (s.tier !== undefined) return `Palier ${TIERS[s.tier].name}`;
-    if (s.adv) return 'Fin de l\'Aventure';
+    if (s.adv) return 'Rallumer Nox';
     return null;
   },
   buySkin(id) {

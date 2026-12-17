@@ -22,7 +22,7 @@ const SKINS = [
   { id: 'prisme',   name: 'Prisme',   c: '#ffffff', c2: '#ff5ec8', price: 700, rainbow: true },
   { id: 'cosmos',   name: 'Cosmos',   c: '#d9ccff', c2: '#3a1fa8', price: 900 },
   { id: 'couronne', name: 'Couronne', c: '#fff3b0', c2: '#ffb300', tier: 3 },
-  { id: 'sceau',    name: 'Sceau du ciel', c: '#e6fbff', c2: '#00b3ff', adv: 1 },
+  { id: 'sceau',    name: 'Nox',      c: '#d8ccff', c2: '#4b2bbf', adv: 1 },   // l'étoile de l'Abysse, rallumée
 ];
 
 // Améliorations : modestes, plafonnées, jamais payantes en argent réel.
@@ -40,7 +40,7 @@ const Save = (() => {
     up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
-    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '',
+    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0,
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -48,7 +48,7 @@ const Save = (() => {
   d.up = Object.assign(def().up, d.up || {});
   d.owned = Object.assign({ braise: 1 }, d.owned || {});
   d.daily = Object.assign(def().daily, d.daily || {});
-  d.gw = d.gw || { week: 0, claimed: [] }; d.dseen = d.dseen || [];
+  d.gw = d.gw || { week: 0, claimed: [] }; d.lore = Array.isArray(d.lore) ? d.lore : []; d.dseen = d.dseen || [];
   d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
   if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
   return {

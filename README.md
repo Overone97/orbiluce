@@ -108,3 +108,10 @@ classement mondial du Défi du jour, duels en différé contre un fantôme, Cons
 - Le joueur choisit « Jouer en ligne » ou « Rester hors ligne ». Politique : `confidentialite.html`.
 - Test sans serveur : `node tools/online-mock.mjs` (faux Supabase en mémoire, deux joueurs).
 - supabase-js 2.119.2 (MIT) est embarqué dans `public/vendor/`.
+
+## Histoire (v0.5)
+
+Le ciel chantait autrefois : mille étoiles, le Chœur. Puis vint la Nuit sans chant. Aïa, la dernière
+Étoile mère, envoie sa dernière étincelle, Luce, rallumer ses sœurs. Prologue, 4 chapitres (un par monde),
+épilogue, et 32 souvenirs d'étoiles à retrouver dans l'Aventure, à relire dans le Journal de Luce.
+Textes : `src/js/025-lore.js`. Test : `node tools/lore.mjs`.

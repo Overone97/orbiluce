@@ -96,6 +96,9 @@ const Sfx = {
     [74, 78, 81, 86, 90].forEach((m, i) => this.tone(this.midi(m), t + i * 0.05, 0.6, 'triangle', 0.08, this.sfx, 0.6));
   },
   tick(k) { if (!this.ok()) return; this.tone(700 + k * 700, this.ctx.currentTime, 0.04, 'sine', 0.035); },
+  // Carillon doux des pages d'histoire (pentatonique, réverbéré)
+  page(i) { if (!this.ok()) return; const t = this.ctx.currentTime, n = [72, 74, 76, 79, 81, 84][i % 6]; this.tone(this.midi(n), t, 1.2, 'sine', 0.05, this.sfx, 0.7, 0.02); this.tone(this.midi(n + 7), t + 0.08, 1.0, 'triangle', 0.025, this.sfx, 0.7, 0.02); },
+  memory() { if (!this.ok()) return; const t = this.ctx.currentTime; [76, 79, 83, 88].forEach((m, i) => this.tone(this.midi(m), t + i * 0.14, 1.4, 'sine', 0.05, this.sfx, 0.8, 0.02)); },
   ui() { if (!this.ok()) return; this.tone(660, this.ctx.currentTime, 0.08, 'sine', 0.06); },
   buy() { if (!this.ok()) return; const t = this.ctx.currentTime; [79, 83, 86, 91].forEach((m, i) => this.tone(this.midi(m), t + i * 0.06, 0.4, 'sine', 0.08, this.sfx, 0.5)); },
 

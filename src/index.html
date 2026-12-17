@@ -39,7 +39,7 @@
   <button id="bProfile" class="chip" aria-label="Profil"><span class="orb" id="tOrb"></span><span class="who"><b id="tName"></b><small id="tLevel"></small></span><span id="tProfDot" class="dot" hidden></span></button>
   <div class="brand">
     <h1 class="logo">Orbiluce</h1>
-    <p class="tag">Rallume le ciel, une orbite à la fois.</p>
+    <p class="tag" id="tTag">Rallume le ciel, une orbite à la fois.</p>
   </div>
   <div class="menu">
     <button id="bAdv" class="btn primary big">Aventure <small class="pill" id="tAdv"></small></button>
@@ -53,6 +53,7 @@
     </div>
     <div class="row">
       <button id="bShop" class="btn ghost">Atelier</button>
+      <button id="bJournal" class="btn ghost">Journal<span id="tJourDot" class="dot" hidden></span></button>
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
       <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
     </div>
@@ -71,6 +72,7 @@
       <li><b id="oCombo">×1</b><span>combo max</span></li>
       <li><b id="oDust">+0</b><span>poussières</span></li>
     </ul>
+    <blockquote id="oMemory" class="memory" hidden></blockquote>
     <p id="oGoal" class="goal" hidden></p>
     <div id="oTiers" class="tiers small" hidden></div>
     <div id="oMissions"></div>
@@ -117,7 +119,7 @@
     <div id="advWorlds" class="worlds"></div>
     <p id="advDesc" class="fine"></p>
     <div id="advGrid" class="lvgrid"></div>
-    <p class="fine">Atteignez l'Étoile mère pour réussir le niveau. Moitié de Parfaits : 2 étoiles. 80 % de Parfaits : 3 étoiles.</p>
+    <p class="fine">Rallumez la Gardienne au bout du chemin pour réussir le niveau. Moitié de Parfaits : 2 étoiles. 80 % de Parfaits : 3 étoiles.</p>
   </div>
 </section>
 
@@ -151,6 +153,28 @@
     <div id="pNext" class="list"></div>
     <h3>Compte</h3>
     <div id="pAcct" class="list"></div>
+  </div>
+</section>
+
+<section id="sStory" class="screen story" hidden>
+  <button id="bStorySkip" class="btn ghost small skip">Passer</button>
+  <div class="storybox">
+    <p class="kicker" id="stKicker"></p>
+    <h2 id="stName"></h2>
+    <p class="stline" id="stText" aria-live="polite"></p>
+    <div class="stdots" id="stDots"></div>
+    <p class="fine sthint" id="stHint">Touchez pour continuer</p>
+  </div>
+</section>
+
+<section id="sJournal" class="screen dim" hidden>
+  <div class="card wide">
+    <header><h2>Journal de Luce</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <h3>Chroniques</h3>
+    <div id="jChapters" class="list"></div>
+    <h3>Souvenirs d'étoiles <small class="fine" id="jMemCount"></small></h3>
+    <p class="fine">Chaque Gardienne rallumée en Aventure vous confie un souvenir.</p>
+    <div id="jMemories" class="mems"></div>
   </div>
 </section>
 
@@ -197,7 +221,7 @@
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.4 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.5 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 

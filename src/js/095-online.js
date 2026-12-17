@@ -9,6 +9,9 @@ const GUILD_TIERS = [
   { lit: 1000, dust: 80, name: 'Éclat' },
   { lit: 3000, dust: 200, name: 'Supernova' },
 ];
+// Filtre simple des grossièretés (masquées à l'affichage) ; chaque joueur peut aussi masquer un auteur.
+const BAD_WORDS = /\b(connard\w*|connasse\w*|pute\w*|salop\w*|encul\w*|merde\w*|fdp|ntm|nique\w*|batard\w*|bâtard\w*|fuck\w*|shit\w*|bitch\w*|nazi\w*)\b/gi;
+const clean = t => String(t).replace(BAD_WORDS, m => m[0] + '*'.repeat(m.length - 1));
 const GUILD_COLORS = ['#ffd27a', '#ff8fb8', '#8dffd8', '#7fc4ff', '#c59bff', '#ff9f6b'];
 
 const Online = {
@@ -194,7 +197,7 @@ const Online = {
       }
     }
     if (gained) { d.dseen = d.dseen.slice(-60); d.dust += gained; Save.write(); UI.toast(`Défis relevés : +${gained} poussières`); UI.refreshTitle(); }
-    const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(who)}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
+    const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(clean(who))}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
     const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
       : row(x.status === 'taken' ? (x.opponent_name || 'Un joueur') + ' joue…' : 'Personne encore', x.c_score, null, 'wait'));
     const got = (taken.data || []).map(x => row(x.challenger_name, x.o_score, x.c_score, x.o_score > x.c_score ? 'win' : 'lose'));
@@ -239,7 +242,7 @@ const Online = {
     const lit = {}; for (const x of st.data || []) lit[x.guild_id] = x.lit;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
     box.innerHTML = `<p class="fine">Rejoignez une Constellation : chaque étoile que vous rallumez compte pour l'événement de la semaine, et vous discutez en direct avec vos coéquipiers.</p>`
-      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(g.name)}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
+      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(clean(g.name))}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
       + `<h3>Fonder une Constellation</h3><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
       + `<div class="swatches">${GUILD_COLORS.map((c, i) => `<button class="sw${i ? '' : ' on'}" data-col="${c}" style="background:${c}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div>`
       + `<button class="btn primary" id="bGCreate">Fonder</button><p class="fine" id="gErr"></p>`;
@@ -289,11 +292,12 @@ const Online = {
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
       + `<div class="gtiers">${GUILD_TIERS.map(t => `<span class="${lit >= t.lit ? 'on' : ''}">${t.name} · ${t.lit} ★ · <i class="gem"></i>${t.dust}</span>`).join('')}</div>`
       + `<h3>Discussion</h3><div class="chat" id="gChat"></div>`
+      + `<p class="fine">Restez bienveillant. Touchez deux fois le message d'un joueur pour le masquer.</p>`
       + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form>`
-      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(m.name)}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
+      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
       + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
     const chat = $('gChat');
-    chat.innerHTML = '';
+    chat.innerHTML = ''; this.msgCache = [];
     for (const m of (msgs.data || []).reverse()) this.addMsg(m);
     const inp = $('gMsg'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('gForm').addEventListener('submit', async e => {
@@ -309,9 +313,19 @@ const Online = {
   },
   addMsg(m) {
     const chat = $('gChat'); if (!chat || chat.querySelector(`[data-id="${m.id}"]`)) return;
-    const el = document.createElement('p');
-    el.dataset.id = m.id; el.className = m.user_id === this.uid() ? 'mine' : '';
-    el.innerHTML = `<b>${esc(m.name)}</b> ${esc(m.body)}`;
+    this.msgCache = this.msgCache || []; if (!this.msgCache.some(x => x.id === m.id)) this.msgCache = [...this.msgCache.slice(-80), m];
+    const el = document.createElement('p'), mine = m.user_id === this.uid(), muted = (Save.d.muted || []).includes(m.user_id);
+    el.dataset.id = m.id; el.dataset.uid = m.user_id; el.className = mine ? 'mine' : muted ? 'muted' : '';
+    el.innerHTML = muted ? `<i>Message masqué</i>` : `<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
+    if (!mine) el.addEventListener('click', e => {
+      e.stopPropagation();
+      const L = Save.d.muted = Save.d.muted || [], i = L.indexOf(m.user_id);
+      if (i < 0) { if (!el.dataset.arm) { el.dataset.arm = 1; el.classList.add('arm'); UI.toast('Touchez encore pour masquer ce joueur'); return; } L.push(m.user_id); UI.toast('Joueur masqué'); }
+      else { L.splice(i, 1); UI.toast('Joueur de nouveau visible'); }
+      Save.d.muted = L.slice(-100); Save.write();
+      chat.querySelectorAll(`[data-uid="${m.user_id}"]`).forEach(x => x.remove());
+      for (const x of this.msgCache || []) if (x.user_id === m.user_id) this.addMsg(x);
+    });
     chat.appendChild(el); chat.scrollTop = chat.scrollHeight;
   },
   sub(gid) {

@@ -10,7 +10,7 @@ class Game {
     if (mode === 'adv') { cfg = levelCfg(opt.w, opt.l); this.seed = 9000 + opt.w * 97 + opt.l * 13; }
     else if (mode === 'duel') this.seed = opt.seed >>> 0;
     else this.seed = mode === 'title' ? 7 : mode === 'daily' ? todaySeed() : (Math.random() * 4294967296) >>> 0;
-    this.cfg = cfg; this.t = 0;
+    this.cfg = cfg; this.t = 0; this.burnT = -9; this.cause = '';
     // Duel : enregistrement du fantôme (x, y, score toutes les 0,1 s) et fantôme adverse éventuel
     this.rec = []; this.recT = 0; this.recN = 0;
     this.ghost = mode === 'duel' && opt.ghost && opt.ghost.length ? opt.ghost : null;
@@ -189,7 +189,7 @@ class Game {
     buzz(perfect ? 22 : 10);
     if (!this.cfg && s.zone > this.zone) {
       this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.zone(); this.flash = 0.6;
-      UI.banner(ZONES[this.zone].name);
+      UI.banner(ZONES[this.zone].name, ZONE_LORE[this.zone] || 'Nouvelle zone');
     }
     if (Save.d.tut < 1 && this.captures >= 3) { Save.d.tut = 1; Save.write(); }
     UI.onCapture(this);
@@ -207,7 +207,7 @@ class Game {
   }
 
   burnout(s) {
-    s.dead = true; s.deadT = 0; s.life = 0;
+    s.dead = true; s.deadT = 0; s.life = 0; this.burnT = this.t;
     this.fx.implode(s.x, s.y, '#ff9a6a', 24, s.g); this.fx.ring(s.x, s.y, '#ff6a5a', s.g, s.r, 0.4, 3);
     this.fx.pop(s.x, s.y - s.r - 22, 'Éteinte !', '#ff8f8f', 18);
     Sfx.burn(); this.shake = 0.3;
@@ -231,6 +231,7 @@ class Game {
   die(reason) {
     const p = this.p;
     if (this.state !== 'play') return;
+    if (reason === 'lost' && this.t - this.burnT < 2.6) reason = 'burn';
     if (this.reviveLeft > 0 && reason !== 'quit') {
       const s = [this.lastLit, ...this.world.stars.filter(x => x.lit).reverse()].find(x => x && !x.dead);
       if (s) {
@@ -245,7 +246,7 @@ class Game {
         return;
       }
     }
-    p.mode = 'dead'; this.state = 'dying'; this.overT = 0; this.shake = 0.6;
+    p.mode = 'dead'; this.state = 'dying'; this.overT = 0; this.shake = 0.6; this.cause = reason;
     const sk = skinOf(Save.d.skin);
     this.fx.burst(p.x, p.y, sk.c, 40, 300, 0.9, 3.5); this.fx.ring(p.x, p.y, sk.c, 5, 90, 0.6, 3);
     Sfx.die(); buzz([60, 40, 90]);
@@ -260,7 +261,7 @@ class Game {
     const won = this.won;
     this.state = 'over';
     const d = Save.d, st = this.stats(), r = { mode: this.mode, won, score: this.score, lit: this.lit, combo: this.maxCombo,
-      dust: this.runDust, zone: this.zone, rewards: [] };
+      dust: this.runDust, zone: this.zone, rewards: [], fall: won ? '' : fallLine(this.cause) };
     const before = levelInfo(d.xp);
     let xp = this.lit + this.perfects;
     d.plays++; d.dust += this.runDust; d.totalDust += this.runDust; d.lit += this.lit; d.perfects += this.perfects;
@@ -298,7 +299,7 @@ class Game {
         }
         xp += 20;
         if (key === advKey(WORLDS.length - 1, LEVELS_PER_WORLD - 1) && !d.owned.sceau) {
-          d.owned.sceau = 1; r.rewards.push({ text: 'Apparence Sceau du ciel débloquée', reward: 0 });
+          d.owned.sceau = 1; r.rewards.push({ text: 'Apparence Nox débloquée : elle vous accompagne', reward: 0 });
         }
       }
     }

@@ -17,6 +17,11 @@ for (const ev of ['pointerup', 'touchend', 'keydown']) addEventListener(ev, () =
 addEventListener('keydown', e => {
   if (e.repeat) return;
   const k = e.code;
+  if (UI.storyOpen()) {
+    if (k === 'Space' || k === 'Enter' || k === 'ArrowRight') { e.preventDefault(); UI.storyNext(); }
+    else if (k === 'Escape') UI.storyEnd();
+    return;
+  }
   if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
     if (e.target && e.target.tagName === 'INPUT') return;
     e.preventDefault();
