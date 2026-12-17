@@ -268,6 +268,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .streak.todo{background:rgba(255,143,184,.14);color:#ff9fc4}
 .streak::before{content:'✦ '}
 .row.two .btn{position:relative}.row.two .dot{position:absolute;top:10px;right:12px;margin:0}
+.row.four{display:grid;grid-template-columns:1fr 1fr 1fr auto;width:100%;gap:8px}.row.four .btn{padding:10px 6px;font-size:15.5px;min-width:0}.row.four .btn.ico{width:48px;padding:0}.row.four .dot{position:absolute;top:8px;right:8px;margin:0}.row.four .btn{position:relative}
 </style>
 </head>
 <body>
@@ -301,7 +302,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
       <button id="bDuel" class="btn ghost">Duels<span id="tDuelDot" class="dot" hidden></span> <small id="tDuel">contre un fantôme</small></button>
       <button id="bGuild" class="btn ghost">Constellation<span id="tGuildDot" class="dot" hidden></span> <small id="tGuild">guilde et chat</small></button>
     </div>
-    <div class="row">
+    <div class="row four">
       <button id="bShop" class="btn ghost">Atelier</button>
       <button id="bJournal" class="btn ghost">Journal<span id="tJourDot" class="dot" hidden></span></button>
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
