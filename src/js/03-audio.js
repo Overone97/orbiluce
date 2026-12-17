@@ -102,19 +102,31 @@ const Sfx = {
   ui() { if (!this.ok()) return; this.tone(660, this.ctx.currentTime, 0.08, 'sine', 0.06); },
   buy() { if (!this.ok()) return; const t = this.ctx.currentTime; [79, 83, 86, 91].forEach((m, i) => this.tone(this.midi(m), t + i * 0.06, 0.4, 'sine', 0.08, this.sfx, 0.5)); },
 
-  // Musique d'ambiance générative : nappes + arpèges pentatoniques, ne se répète jamais.
+  // Musique d'ambiance générative : nappes + arpèges, ne se répète jamais. Chaque monde a son thème.
+  theme: 0,
+  THEMES: [
+    // Crépuscule : doux, dorien
+    { bpm: 76, cut: 900, arp: 'sine', steps: 8, p: 0.42, oct: [12, 24], chords: [[50, 57, 60, 64, 69], [46, 53, 57, 62, 65], [53, 57, 60, 64, 67], [48, 55, 60, 62, 67]] },
+    // Nébuleuse : rêveur, lydien, triangles qui flottent
+    { bpm: 68, cut: 1300, arp: 'triangle', steps: 6, p: 0.38, oct: [12, 24], chords: [[48, 55, 62, 66, 71], [50, 57, 64, 69, 73], [45, 52, 59, 64, 68], [47, 54, 62, 66, 71]] },
+    // Aurore : lumineux, septièmes majeures, cloches rapides
+    { bpm: 84, cut: 1600, arp: 'sine', steps: 16, p: 0.3, oct: [24, 24], chords: [[53, 60, 64, 69, 72], [50, 57, 62, 65, 69], [55, 62, 67, 71, 74], [52, 59, 64, 67, 71]] },
+    // Abysse : grave, mineur, peu de notes
+    { bpm: 60, cut: 520, arp: 'sine', steps: 4, p: 0.35, oct: [12, 12], chords: [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 58, 62], [40, 47, 52, 55, 59]] },
+    // Cœur stellaire : ample, éclatant
+    { bpm: 92, cut: 1900, arp: 'triangle', steps: 8, p: 0.55, oct: [12, 24], chords: [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62], [45, 52, 57, 61, 64]] },
+  ],
   schedule() {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
-    const barLen = 60 / 76 * 4;
-    const chords = [[50, 57, 60, 64, 69], [46, 53, 57, 62, 65], [53, 57, 60, 64, 67], [48, 55, 60, 62, 67]];
     while (this.nextBar < c.currentTime + 0.25) {
+      const T = this.THEMES[this.theme] || this.THEMES[0], barLen = 60 / T.bpm * 4, chords = T.chords;
       const t0 = this.nextBar, ch = chords[this.bar % 4];
       for (let i = 0; i < 4; i++) {
         const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
         o.type = i % 2 ? 'triangle' : 'sine';
         o.frequency.value = this.midi(ch[i]); o.detune.value = (Math.random() - 0.5) * 12;
-        f.type = 'lowpass'; f.frequency.value = 900;
+        f.type = 'lowpass'; f.frequency.value = T.cut;
         g.gain.setValueAtTime(0.0001, t0);
         g.gain.linearRampToValueAtTime(0.035, t0 + 1.1);
         g.gain.linearRampToValueAtTime(0.028, t0 + barLen - 0.2);
@@ -123,10 +135,10 @@ const Sfx = {
         const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.verb);
         o.start(t0); o.stop(t0 + barLen + 1);
       }
-      for (let k = 0; k < 8; k++) {
-        if (Math.random() < 0.42 + this.intensity * 0.08) {
-          const n = ch[(Math.random() * ch.length) | 0] + (Math.random() < 0.5 ? 12 : 24);
-          this.tone(this.midi(n), t0 + k * barLen / 8, 0.9, 'sine', 0.03 + this.intensity * 0.004, this.mus, 0.9);
+      for (let k = 0; k < T.steps; k++) {
+        if (Math.random() < T.p + this.intensity * 0.06) {
+          const n = ch[(Math.random() * ch.length) | 0] + T.oct[Math.random() < 0.5 ? 0 : 1];
+          this.tone(this.midi(n), t0 + k * barLen / T.steps, T.steps > 8 ? 0.5 : 0.9, T.arp, (0.03 + this.intensity * 0.004) * (T.steps > 8 ? 0.7 : 1), this.mus, 0.9);
         }
       }
       if (this.intensity >= 1) {

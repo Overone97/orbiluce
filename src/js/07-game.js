@@ -27,7 +27,7 @@ class Game {
     this.lastLit = h; this.hitstop = 0; this.shake = 0; this.flash = 0; this.overT = 0;
     this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0;
     this.liveDone = new Set();
-    Sfx.intensity = Math.min(this.zone, 3);
+    Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone;
   }
 
   speedMul() { return 1 + Math.min(this.zone, 4) * (this.cfg ? 0.06 : 0.09); }
@@ -188,7 +188,7 @@ class Game {
     Sfx.capture(this.combo - 1 + (perfect ? 1 : 0), perfect);
     buzz(perfect ? 22 : 10);
     if (!this.cfg && s.zone > this.zone) {
-      this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.zone(); this.flash = 0.6;
+      this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone; Sfx.zone(); this.flash = 0.6;
       UI.banner(ZONES[this.zone].name, ZONE_LORE[this.zone] || 'Nouvelle zone');
     }
     if (Save.d.tut < 1 && this.captures >= 3) { Save.d.tut = 1; Save.write(); }

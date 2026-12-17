@@ -23,7 +23,7 @@ class Renderer {
     addEventListener('resize', () => this.resize());
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr || 2);
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
     this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
     this.W = this.cv.width; this.H = this.cv.height; this.dpr = dpr;
@@ -80,7 +80,7 @@ class Renderer {
     }
 
     // ── Monde
-    const sh = g.shake * 10 * s;
+    const sh = Save.d.calm ? 0 : g.shake * 10 * s;
     c.setTransform(s, 0, 0, s, ox + (Math.random() - 0.5) * sh, -g.camY * s + (Math.random() - 0.5) * sh);
     const top = g.camY - 120, bot = g.camY + VIEW.h + 120;
     const vis = o => o.y > top && o.y < bot;
@@ -110,7 +110,7 @@ class Renderer {
     const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,2,14,0.55)');
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
-    if (g.flash > 0) { c.fillStyle = `rgba(255,240,210,${g.flash * 0.5})`; c.fillRect(0, 0, W, H); }
+    if (g.flash > 0) { c.fillStyle = `rgba(255,240,210,${g.flash * (Save.d.calm ? 0.12 : 0.5)})`; c.fillRect(0, 0, W, H); }
   }
 
   drawStar(c, s, g, pal) {

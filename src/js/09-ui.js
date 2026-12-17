@@ -49,7 +49,7 @@ const UI = {
     on('bProfile', () => this.openProfile());
     on('bShare', () => this.share());
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.closeOverlays(); }));
-    for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib']]) {
+    for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib'], ['tgCalm', 'calm']]) {
       const el = $(id); el.checked = !!Save.d[key];
       el.addEventListener('change', () => {
         Save.d[key] = el.checked ? 1 : 0; Save.write(); Sfx.init();
@@ -275,6 +275,11 @@ const UI = {
     $('stDots').innerHTML = pages.map(() => '<i></i>').join('');
     for (const s of this.overlays) $(s).hidden = true;
     $('sTitle').hidden = true; $('sOver').hidden = true; $('hud').hidden = true;
+    // Cinématique : couleurs et musique du monde raconté
+    const z = id[0] === 'w' ? +id[1] : id === 'epilogue' ? 4 : 0, Z = ZONES[z];
+    $('sStory').style.background = `radial-gradient(ellipse at 50% 35%, ${rgba(Z.neb, 0.32)}, transparent 60%), linear-gradient(180deg, ${rgba(Z.top, 0.9)}, ${rgba(Z.bot, 0.94)})`;
+    $('stName').style.textShadow = `0 0 28px ${rgba(Z.acc, 0.55)}`;
+    this.stTheme = Sfx.theme; Sfx.theme = z;
     $('sStory').hidden = false;
     this.storyNext();
   },
@@ -289,7 +294,7 @@ const UI = {
     $('stHint').classList.remove('on');
     $('stDots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k <= st.i));
     Sfx.page(st.i);
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = Save.d.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reduce) { el.textContent = txt; $('stHint').classList.add('on'); return; }
     st.typing = setInterval(() => {
       n += 2; el.textContent = txt.slice(0, n);
@@ -299,7 +304,7 @@ const UI = {
   storyEnd() {
     const st = this.st; if (!st) return;
     if (st.typing) clearInterval(st.typing);
-    this.st = null;
+    this.st = null; Sfx.theme = this.stTheme || 0;
     const key = st.part === 'outro' ? st.id + ':outro' : st.id;
     if (!Save.d.lore.includes(key)) Save.d.lore.push(key);
     if (key === 'prologue' && !Save.d.lore.includes('w0')) Save.d.lore.push('w0');   // le chapitre 1 suit le prologue sans coupure

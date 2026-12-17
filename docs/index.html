@@ -269,6 +269,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .streak::before{content:'✦ '}
 .row.two .btn{position:relative}.row.two .dot{position:absolute;top:10px;right:12px;margin:0}
 .row.four{display:grid;grid-template-columns:1fr 1fr 1fr auto;width:100%;gap:8px}.row.four .btn{padding:10px 6px;font-size:15.5px;min-width:0}.row.four .btn.ico{width:48px;padding:0}.row.four .dot{position:absolute;top:8px;right:8px;margin:0}.row.four .btn{position:relative}
+@media (max-width:380px){.card header{flex-wrap:wrap;row-gap:6px}.card header h2{flex:1 0 calc(100% - 64px);font-size:25px}.card header .wallet{order:3;flex:0 0 auto;font-size:16px;padding:4px 12px}}
 </style>
 </head>
 <body>
@@ -462,6 +463,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
     <label class="tg"><span>Musique</span><input type="checkbox" id="tgMusic"><i></i></label>
     <label class="tg"><span>Vibrations</span><input type="checkbox" id="tgVib"><i></i></label>
+    <label class="tg"><span>Effets réduits <small class="fine">(sans secousses ni flashs)</small></span><input type="checkbox" id="tgCalm"><i></i></label>
     <h3>Comment jouer</h3>
     <ul class="how">
       <li><b id="tHowTap">Touchez l'écran</b> : Luce quitte son orbite et file tout droit.</li>
@@ -472,7 +474,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.6 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.7 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -580,6 +582,7 @@ const Save = (() => {
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
     online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
+    calm: (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0,
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -898,19 +901,31 @@ const Sfx = {
   ui() { if (!this.ok()) return; this.tone(660, this.ctx.currentTime, 0.08, 'sine', 0.06); },
   buy() { if (!this.ok()) return; const t = this.ctx.currentTime; [79, 83, 86, 91].forEach((m, i) => this.tone(this.midi(m), t + i * 0.06, 0.4, 'sine', 0.08, this.sfx, 0.5)); },
 
-  // Musique d'ambiance générative : nappes + arpèges pentatoniques, ne se répète jamais.
+  // Musique d'ambiance générative : nappes + arpèges, ne se répète jamais. Chaque monde a son thème.
+  theme: 0,
+  THEMES: [
+    // Crépuscule : doux, dorien
+    { bpm: 76, cut: 900, arp: 'sine', steps: 8, p: 0.42, oct: [12, 24], chords: [[50, 57, 60, 64, 69], [46, 53, 57, 62, 65], [53, 57, 60, 64, 67], [48, 55, 60, 62, 67]] },
+    // Nébuleuse : rêveur, lydien, triangles qui flottent
+    { bpm: 68, cut: 1300, arp: 'triangle', steps: 6, p: 0.38, oct: [12, 24], chords: [[48, 55, 62, 66, 71], [50, 57, 64, 69, 73], [45, 52, 59, 64, 68], [47, 54, 62, 66, 71]] },
+    // Aurore : lumineux, septièmes majeures, cloches rapides
+    { bpm: 84, cut: 1600, arp: 'sine', steps: 16, p: 0.3, oct: [24, 24], chords: [[53, 60, 64, 69, 72], [50, 57, 62, 65, 69], [55, 62, 67, 71, 74], [52, 59, 64, 67, 71]] },
+    // Abysse : grave, mineur, peu de notes
+    { bpm: 60, cut: 520, arp: 'sine', steps: 4, p: 0.35, oct: [12, 12], chords: [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 58, 62], [40, 47, 52, 55, 59]] },
+    // Cœur stellaire : ample, éclatant
+    { bpm: 92, cut: 1900, arp: 'triangle', steps: 8, p: 0.55, oct: [12, 24], chords: [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62], [45, 52, 57, 61, 64]] },
+  ],
   schedule() {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
-    const barLen = 60 / 76 * 4;
-    const chords = [[50, 57, 60, 64, 69], [46, 53, 57, 62, 65], [53, 57, 60, 64, 67], [48, 55, 60, 62, 67]];
     while (this.nextBar < c.currentTime + 0.25) {
+      const T = this.THEMES[this.theme] || this.THEMES[0], barLen = 60 / T.bpm * 4, chords = T.chords;
       const t0 = this.nextBar, ch = chords[this.bar % 4];
       for (let i = 0; i < 4; i++) {
         const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
         o.type = i % 2 ? 'triangle' : 'sine';
         o.frequency.value = this.midi(ch[i]); o.detune.value = (Math.random() - 0.5) * 12;
-        f.type = 'lowpass'; f.frequency.value = 900;
+        f.type = 'lowpass'; f.frequency.value = T.cut;
         g.gain.setValueAtTime(0.0001, t0);
         g.gain.linearRampToValueAtTime(0.035, t0 + 1.1);
         g.gain.linearRampToValueAtTime(0.028, t0 + barLen - 0.2);
@@ -919,10 +934,10 @@ const Sfx = {
         const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.verb);
         o.start(t0); o.stop(t0 + barLen + 1);
       }
-      for (let k = 0; k < 8; k++) {
-        if (Math.random() < 0.42 + this.intensity * 0.08) {
-          const n = ch[(Math.random() * ch.length) | 0] + (Math.random() < 0.5 ? 12 : 24);
-          this.tone(this.midi(n), t0 + k * barLen / 8, 0.9, 'sine', 0.03 + this.intensity * 0.004, this.mus, 0.9);
+      for (let k = 0; k < T.steps; k++) {
+        if (Math.random() < T.p + this.intensity * 0.06) {
+          const n = ch[(Math.random() * ch.length) | 0] + T.oct[Math.random() < 0.5 ? 0 : 1];
+          this.tone(this.midi(n), t0 + k * barLen / T.steps, T.steps > 8 ? 0.5 : 0.9, T.arp, (0.03 + this.intensity * 0.004) * (T.steps > 8 ? 0.7 : 1), this.mus, 0.9);
         }
       }
       if (this.intensity >= 1) {
@@ -1149,7 +1164,7 @@ class Renderer {
     addEventListener('resize', () => this.resize());
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr || 2);
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
     this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
     this.W = this.cv.width; this.H = this.cv.height; this.dpr = dpr;
@@ -1206,7 +1221,7 @@ class Renderer {
     }
 
     // ── Monde
-    const sh = g.shake * 10 * s;
+    const sh = Save.d.calm ? 0 : g.shake * 10 * s;
     c.setTransform(s, 0, 0, s, ox + (Math.random() - 0.5) * sh, -g.camY * s + (Math.random() - 0.5) * sh);
     const top = g.camY - 120, bot = g.camY + VIEW.h + 120;
     const vis = o => o.y > top && o.y < bot;
@@ -1236,7 +1251,7 @@ class Renderer {
     const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,2,14,0.55)');
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
-    if (g.flash > 0) { c.fillStyle = `rgba(255,240,210,${g.flash * 0.5})`; c.fillRect(0, 0, W, H); }
+    if (g.flash > 0) { c.fillStyle = `rgba(255,240,210,${g.flash * (Save.d.calm ? 0.12 : 0.5)})`; c.fillRect(0, 0, W, H); }
   }
 
   drawStar(c, s, g, pal) {
@@ -1510,7 +1525,7 @@ class Game {
     this.lastLit = h; this.hitstop = 0; this.shake = 0; this.flash = 0; this.overT = 0;
     this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0;
     this.liveDone = new Set();
-    Sfx.intensity = Math.min(this.zone, 3);
+    Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone;
   }
 
   speedMul() { return 1 + Math.min(this.zone, 4) * (this.cfg ? 0.06 : 0.09); }
@@ -1671,7 +1686,7 @@ class Game {
     Sfx.capture(this.combo - 1 + (perfect ? 1 : 0), perfect);
     buzz(perfect ? 22 : 10);
     if (!this.cfg && s.zone > this.zone) {
-      this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.zone(); this.flash = 0.6;
+      this.zone = s.zone; Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone; Sfx.zone(); this.flash = 0.6;
       UI.banner(ZONES[this.zone].name, ZONE_LORE[this.zone] || 'Nouvelle zone');
     }
     if (Save.d.tut < 1 && this.captures >= 3) { Save.d.tut = 1; Save.write(); }
@@ -1966,7 +1981,7 @@ const UI = {
     on('bProfile', () => this.openProfile());
     on('bShare', () => this.share());
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.closeOverlays(); }));
-    for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib']]) {
+    for (const [id, key] of [['tgSound', 'sound'], ['tgMusic', 'music'], ['tgVib', 'vib'], ['tgCalm', 'calm']]) {
       const el = $(id); el.checked = !!Save.d[key];
       el.addEventListener('change', () => {
         Save.d[key] = el.checked ? 1 : 0; Save.write(); Sfx.init();
@@ -2192,6 +2207,11 @@ const UI = {
     $('stDots').innerHTML = pages.map(() => '<i></i>').join('');
     for (const s of this.overlays) $(s).hidden = true;
     $('sTitle').hidden = true; $('sOver').hidden = true; $('hud').hidden = true;
+    // Cinématique : couleurs et musique du monde raconté
+    const z = id[0] === 'w' ? +id[1] : id === 'epilogue' ? 4 : 0, Z = ZONES[z];
+    $('sStory').style.background = `radial-gradient(ellipse at 50% 35%, ${rgba(Z.neb, 0.32)}, transparent 60%), linear-gradient(180deg, ${rgba(Z.top, 0.9)}, ${rgba(Z.bot, 0.94)})`;
+    $('stName').style.textShadow = `0 0 28px ${rgba(Z.acc, 0.55)}`;
+    this.stTheme = Sfx.theme; Sfx.theme = z;
     $('sStory').hidden = false;
     this.storyNext();
   },
@@ -2206,7 +2226,7 @@ const UI = {
     $('stHint').classList.remove('on');
     $('stDots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k <= st.i));
     Sfx.page(st.i);
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = Save.d.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reduce) { el.textContent = txt; $('stHint').classList.add('on'); return; }
     st.typing = setInterval(() => {
       n += 2; el.textContent = txt.slice(0, n);
@@ -2216,7 +2236,7 @@ const UI = {
   storyEnd() {
     const st = this.st; if (!st) return;
     if (st.typing) clearInterval(st.typing);
-    this.st = null;
+    this.st = null; Sfx.theme = this.stTheme || 0;
     const key = st.part === 'outro' ? st.id + ':outro' : st.id;
     if (!Save.d.lore.includes(key)) Save.d.lore.push(key);
     if (key === 'prologue' && !Save.d.lore.includes('w0')) Save.d.lore.push('w0');   // le chapitre 1 suit le prologue sans coupure
@@ -2843,9 +2863,18 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let last = performance.now();
+// Qualité adaptative : si l'appareil peine (moyenne > 24 ms par image pendant le jeu), on baisse la résolution.
+let perfAcc = 0, perfN = 0;
 function frame(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw));
   last = now;
+  if (G.state === 'play' && raw < 0.5) {
+    perfAcc += raw; perfN++;
+    if (perfN >= 90 || (perfAcc > 2 && perfN >= 8)) {
+      if (perfAcc / perfN > 0.024 && (R.maxDpr || 2) > 1 && R.dpr > 1) { R.maxDpr = Math.max(1, R.dpr - 0.5); R.resize(); }
+      perfAcc = 0; perfN = 0;
+    }
+  }
   if (G.state !== 'pause') {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) G.update(dt / n);

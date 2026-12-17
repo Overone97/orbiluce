@@ -39,9 +39,18 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let last = performance.now();
+// Qualité adaptative : si l'appareil peine (moyenne > 24 ms par image pendant le jeu), on baisse la résolution.
+let perfAcc = 0, perfN = 0;
 function frame(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw));
   last = now;
+  if (G.state === 'play' && raw < 0.5) {
+    perfAcc += raw; perfN++;
+    if (perfN >= 90 || (perfAcc > 2 && perfN >= 8)) {
+      if (perfAcc / perfN > 0.024 && (R.maxDpr || 2) > 1 && R.dpr > 1) { R.maxDpr = Math.max(1, R.dpr - 0.5); R.resize(); }
+      perfAcc = 0; perfN = 0;
+    }
+  }
   if (G.state !== 'pause') {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) G.update(dt / n);

@@ -249,3 +249,4 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .streak::before{content:'✦ '}
 .row.two .btn{position:relative}.row.two .dot{position:absolute;top:10px;right:12px;margin:0}
 .row.four{display:grid;grid-template-columns:1fr 1fr 1fr auto;width:100%;gap:8px}.row.four .btn{padding:10px 6px;font-size:15.5px;min-width:0}.row.four .btn.ico{width:48px;padding:0}.row.four .dot{position:absolute;top:8px;right:8px;margin:0}.row.four .btn{position:relative}
+@media (max-width:380px){.card header{flex-wrap:wrap;row-gap:6px}.card header h2{flex:1 0 calc(100% - 64px);font-size:25px}.card header .wallet{order:3;flex:0 0 auto;font-size:16px;padding:4px 12px}}
