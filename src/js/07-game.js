@@ -316,6 +316,14 @@ class Game {
       }
     }
 
+    // Veillée : premier vol du jour, d'affilée ou non
+    const today = todaySeed(), sk = d.streak;
+    if (sk.last !== today && this.lit > 0) {
+      sk.n = sk.last === yesterdaySeed() ? sk.n + 1 : 1; sk.last = today; sk.best = Math.max(sk.best, sk.n);
+      const g = streakReward(sk.n); d.dust += g; xp += 5;
+      r.rewards.push({ text: sk.n > 1 ? `Veillée : ${sk.n} nuits d'affilée` : 'Première Veillée de la nuit', reward: g });
+    }
+
     r.done = Missions.finish(st);
     // Niveau de compte
     d.xp += xp; r.xp = xp;

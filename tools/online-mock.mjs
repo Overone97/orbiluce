@@ -212,8 +212,12 @@ log('B sees:', await B.page.textContent('#gChat'));
 await B.page.tap('#gChat p >> nth=0'); await B.page.tap('#gChat p >> nth=0'); await B.page.waitForTimeout(400);
 log('B after mute:', await B.page.textContent('#gChat'));
 
+// Pastilles sur l'écran titre de A : défi relevé + message de Bel
+await A.page.click('#sGuild [data-close]'); await A.page.waitForTimeout(200);
+await A.page.evaluate(() => window.__orbiluce.Online().badges(true)); await A.page.waitForTimeout(800);
+log('A badges: duel', await A.page.isVisible('#tDuelDot'), await A.page.textContent('#tDuel'), '| guild', await A.page.isVisible('#tGuildDot'), await A.page.textContent('#tGuild'));
+log('B streak:', await B.page.evaluate(() => JSON.stringify(window.__orbiluce.Save.d.streak)));
 // A voit le résultat de son défi
-await A.page.click('#sGuild [data-close]'); await A.page.waitForTimeout(300);
 await A.page.click('#bDuel'); await A.page.waitForTimeout(1200);
 log('A duels:', (await A.page.textContent('#duBody')).replace(/\s+/g, ' '));
 

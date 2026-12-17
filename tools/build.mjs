@@ -2,12 +2,15 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src'), dist = join(root, 'dist');
 const js = readdirSync(join(src, 'js')).filter(f => f.endsWith('.js')).sort()
   .map(f => `// ── ${f}\n` + readFileSync(join(src, 'js', f), 'utf8')).join('\n');
 const css = readFileSync(join(src, 'style.css'), 'utf8');
 const version = Date.now().toString(36);
+// Garde-fou : le bundle doit compiler (attrape les doubles déclarations et autres erreurs précoces)
+new vm.Script(`(() => {\n'use strict';\n${js}\n})();`, { filename: 'bundle.js' });
 let html = readFileSync(join(src, 'index.html'), 'utf8')
   .replace('/*@@CSS@@*/', () => css)
   .replace('/*@@JS@@*/', () => `(() => {\n'use strict';\n${js}\n})();`);

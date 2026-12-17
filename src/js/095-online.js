@@ -74,6 +74,7 @@ const Online = {
       await this.syncDown(false);
       Board.remote = this.board();
       this.state = 'on';
+      this.badges(true);
       if (Save.d.daily.date === todaySeed() && Save.d.daily.best > 0) Board.submit(Save.d.name, Save.d.daily.best);
     } catch (e) {
       console.warn('Orbiluce en ligne :', e && e.message);
@@ -156,6 +157,34 @@ const Online = {
     })();
   },
 
+  // ── Pastilles de l'écran titre : défis relevés, messages non lus (vérifiés au plus toutes les 45 s)
+  badges(force) {
+    if (this.state !== 'on' || !this.user) { for (const id of ['tDuelDot', 'tGuildDot']) $(id).hidden = true; return; }
+    if (!force && performance.now() - (this.badgeT || -1e9) < 45000) return this.paintBadges();
+    this.badgeT = performance.now();
+    (async () => {
+      try {
+        const d = Save.d, uid = this.uid();
+        const dq = await this.sb.from('duels').select('id').eq('challenger', uid).eq('status', 'done').order('taken_at', { ascending: false }).limit(20);
+        this.newDuels = (dq.data || []).filter(x => !d.dseen.includes(x.id)).length;
+        this.newChat = 0;
+        const gid = this.profile && this.profile.guild_id;
+        if (gid) {
+          const mq = await this.sb.from('messages').select('created_at,user_id').eq('guild_id', gid).neq('user_id', uid).order('created_at', { ascending: false }).limit(1);
+          const m = (mq.data || [])[0];
+          this.newChat = m && (!d.chatSeen || m.created_at > d.chatSeen) ? 1 : 0;
+        }
+      } catch (e) { /* réseau */ }
+      this.paintBadges();
+    })();
+  },
+  paintBadges() {
+    $('tDuelDot').hidden = !this.newDuels;
+    $('tDuel').textContent = this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : 'contre un fantôme';
+    $('tGuildDot').hidden = !this.newChat;
+    $('tGuild').textContent = this.newChat ? 'nouveaux messages' : 'guilde et chat';
+  },
+
   // ── Écrans
   needOnline(box, retry) {
     if (this.state === 'on') return false;
@@ -196,6 +225,7 @@ const Online = {
         if (win) d.duelW++; else d.duelL++;
       }
     }
+    this.newDuels = 0; this.paintBadges();
     if (gained) { d.dseen = d.dseen.slice(-60); d.dust += gained; Save.write(); UI.toast(`Défis relevés : +${gained} poussières`); UI.refreshTitle(); }
     const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(clean(who))}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
     const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
@@ -298,6 +328,7 @@ const Online = {
       + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
     const chat = $('gChat');
     chat.innerHTML = ''; this.msgCache = [];
+    d.chatSeen = new Date().toISOString(); Save.write(); this.newChat = 0; this.paintBadges();
     for (const m of (msgs.data || []).reverse()) this.addMsg(m);
     const inp = $('gMsg'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('gForm').addEventListener('submit', async e => {
@@ -337,7 +368,7 @@ const Online = {
       .subscribe();
   },
   unsub() { if (this.chan) { try { this.sb.removeChannel(this.chan); } catch (e) { /* */ } } this.chan = null; this.chanGid = null; },
-  onClose() { this.unsub(); },
+  onClose() { if (this.chan) { Save.d.chatSeen = new Date().toISOString(); Save.write(); } this.unsub(); },
 
   // ── Compte (écran Profil)
   renderAccount() {

@@ -42,6 +42,8 @@ function mix(h1, h2, t) {
   const a = rgb(h1), b = rgb(h2);
   return '#' + [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], t)).toString(16).padStart(2, '0')).join('');
 }
+function daySeed(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function yesterdaySeed() { const d = new Date(); d.setDate(d.getDate() - 1); return daySeed(d); }
 function todaySeed() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 // Semaine ISO (AAAA*100 + n°), pour l'événement hebdomadaire des Constellations
 function weekKey(dt = new Date()) {

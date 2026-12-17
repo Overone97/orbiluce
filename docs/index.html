@@ -264,6 +264,10 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .memw p{margin:4px 0 0;font-style:italic;font-size:14.5px;line-height:1.4;color:#f1e8ff}
 .memw p.locked{font-style:normal;color:var(--mute);opacity:.6;font-size:13px}
 #tJourDot[hidden]{display:none}
+.streak{display:inline-block;margin-left:6px;font-size:12.5px;padding:2px 8px;border-radius:99px;background:rgba(255,210,122,.14);color:var(--amber)}
+.streak.todo{background:rgba(255,143,184,.14);color:#ff9fc4}
+.streak::before{content:'✦ '}
+.row.two .btn{position:relative}.row.two .dot{position:absolute;top:10px;right:12px;margin:0}
 </style>
 </head>
 <body>
@@ -294,8 +298,8 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
       <button id="bDaily" class="btn ghost">Défi du jour <small id="tDaily"></small></button>
     </div>
     <div class="row two">
-      <button id="bDuel" class="btn ghost">Duels <small>contre un fantôme</small></button>
-      <button id="bGuild" class="btn ghost">Constellation <small>guilde et chat</small></button>
+      <button id="bDuel" class="btn ghost">Duels<span id="tDuelDot" class="dot" hidden></span> <small id="tDuel">contre un fantôme</small></button>
+      <button id="bGuild" class="btn ghost">Constellation<span id="tGuildDot" class="dot" hidden></span> <small id="tGuild">guilde et chat</small></button>
     </div>
     <div class="row">
       <button id="bShop" class="btn ghost">Atelier</button>
@@ -303,7 +307,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
       <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
     </div>
-    <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile <span id="tOnline" class="onl"></span></p>
+    <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile <span id="tStreak" class="streak" hidden></span> <span id="tOnline" class="onl"></span></p>
   </div>
 </section>
 
@@ -467,7 +471,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.5 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v0.6 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -518,6 +522,8 @@ function mix(h1, h2, t) {
   const a = rgb(h1), b = rgb(h2);
   return '#' + [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], t)).toString(16).padStart(2, '0')).join('');
 }
+function daySeed(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function yesterdaySeed() { const d = new Date(); d.setDate(d.getDate() - 1); return daySeed(d); }
 function todaySeed() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 // Semaine ISO (AAAA*100 + n°), pour l'événement hebdomadaire des Constellations
 function weekKey(dt = new Date()) {
@@ -572,7 +578,7 @@ const Save = (() => {
     up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
-    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0,
+    online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
   });
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
@@ -580,7 +586,7 @@ const Save = (() => {
   d.up = Object.assign(def().up, d.up || {});
   d.owned = Object.assign({ braise: 1 }, d.owned || {});
   d.daily = Object.assign(def().daily, d.daily || {});
-  d.gw = d.gw || { week: 0, claimed: [] }; d.lore = Array.isArray(d.lore) ? d.lore : []; d.dseen = d.dseen || [];
+  d.gw = d.gw || { week: 0, claimed: [] }; d.lore = Array.isArray(d.lore) ? d.lore : []; d.streak = Object.assign({ last: 0, n: 0, best: 0 }, d.streak || {}); d.dseen = d.dseen || [];
   d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
   if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
   return {
@@ -768,6 +774,10 @@ const FALLS = {
 const fallLine = c => { const L = FALLS[c] || FALLS.lost; return L[Math.floor(Math.random() * L.length)]; };
 // Sous-titres des zones du ciel infini
 const ZONE_LORE = ['Là où la nuit hésite', 'Où dérivent les Fileuses', 'Les rideaux qui se souviennent', 'Le royaume des Silences', 'Là où naissent les étoiles'];
+
+// Veillées : jours joués d'affilée. Récompense croissante, plafonnée.
+const streakReward = n => Math.min(10 + (n - 1) * 5, 50);
+const STREAK_LINES = ['Le ciel a remarqué que tu es revenue.', 'Les étoiles commencent à t\'attendre.', 'Une Veillée de plus. Aïa sourit.', 'Le Chœur connaît ton nom, maintenant.'];
 
 // Petites phrases d'Aïa sur l'écran titre, selon la progression
 function aiaLine() {
@@ -1788,6 +1798,14 @@ class Game {
       }
     }
 
+    // Veillée : premier vol du jour, d'affilée ou non
+    const today = todaySeed(), sk = d.streak;
+    if (sk.last !== today && this.lit > 0) {
+      sk.n = sk.last === yesterdaySeed() ? sk.n + 1 : 1; sk.last = today; sk.best = Math.max(sk.best, sk.n);
+      const g = streakReward(sk.n); d.dust += g; xp += 5;
+      r.rewards.push({ text: sk.n > 1 ? `Veillée : ${sk.n} nuits d'affilée` : 'Première Veillée de la nuit', reward: g });
+    }
+
     r.done = Missions.finish(st);
     // Niveau de compte
     d.xp += xp; r.xp = xp;
@@ -1995,6 +2013,12 @@ const UI = {
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
     $('tTag').textContent = aiaLine();
+    const vk = d.streak, alive = vk.last === todaySeed() || vk.last === yesterdaySeed();
+    $('tStreak').hidden = !(alive && vk.n > 1);
+    $('tStreak').textContent = `${vk.n} nuits de Veillée`;
+    $('tStreak').title = vk.last === todaySeed() ? 'Veillée de cette nuit faite' : 'Jouez aujourd\'hui pour continuer la série';
+    $('tStreak').classList.toggle('todo', vk.last !== todaySeed());
+    Online.badges();
     $('tJourDot').hidden = !this.journalNew();
     this.refreshOnline();
   },
@@ -2420,6 +2444,7 @@ const Online = {
       await this.syncDown(false);
       Board.remote = this.board();
       this.state = 'on';
+      this.badges(true);
       if (Save.d.daily.date === todaySeed() && Save.d.daily.best > 0) Board.submit(Save.d.name, Save.d.daily.best);
     } catch (e) {
       console.warn('Orbiluce en ligne :', e && e.message);
@@ -2502,6 +2527,34 @@ const Online = {
     })();
   },
 
+  // ── Pastilles de l'écran titre : défis relevés, messages non lus (vérifiés au plus toutes les 45 s)
+  badges(force) {
+    if (this.state !== 'on' || !this.user) { for (const id of ['tDuelDot', 'tGuildDot']) $(id).hidden = true; return; }
+    if (!force && performance.now() - (this.badgeT || -1e9) < 45000) return this.paintBadges();
+    this.badgeT = performance.now();
+    (async () => {
+      try {
+        const d = Save.d, uid = this.uid();
+        const dq = await this.sb.from('duels').select('id').eq('challenger', uid).eq('status', 'done').order('taken_at', { ascending: false }).limit(20);
+        this.newDuels = (dq.data || []).filter(x => !d.dseen.includes(x.id)).length;
+        this.newChat = 0;
+        const gid = this.profile && this.profile.guild_id;
+        if (gid) {
+          const mq = await this.sb.from('messages').select('created_at,user_id').eq('guild_id', gid).neq('user_id', uid).order('created_at', { ascending: false }).limit(1);
+          const m = (mq.data || [])[0];
+          this.newChat = m && (!d.chatSeen || m.created_at > d.chatSeen) ? 1 : 0;
+        }
+      } catch (e) { /* réseau */ }
+      this.paintBadges();
+    })();
+  },
+  paintBadges() {
+    $('tDuelDot').hidden = !this.newDuels;
+    $('tDuel').textContent = this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : 'contre un fantôme';
+    $('tGuildDot').hidden = !this.newChat;
+    $('tGuild').textContent = this.newChat ? 'nouveaux messages' : 'guilde et chat';
+  },
+
   // ── Écrans
   needOnline(box, retry) {
     if (this.state === 'on') return false;
@@ -2542,6 +2595,7 @@ const Online = {
         if (win) d.duelW++; else d.duelL++;
       }
     }
+    this.newDuels = 0; this.paintBadges();
     if (gained) { d.dseen = d.dseen.slice(-60); d.dust += gained; Save.write(); UI.toast(`Défis relevés : +${gained} poussières`); UI.refreshTitle(); }
     const row = (who, me, them, st) => `<li class="${st === 'win' ? 'me' : ''}"><span class="nm">${esc(clean(who))}</span><span class="fine">${st === 'wait' ? 'en attente' : st === 'win' ? 'gagné' : 'perdu'}</span><b>${me}${them === null ? '' : ' / ' + them}</b></li>`;
     const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
@@ -2644,6 +2698,7 @@ const Online = {
       + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
     const chat = $('gChat');
     chat.innerHTML = ''; this.msgCache = [];
+    d.chatSeen = new Date().toISOString(); Save.write(); this.newChat = 0; this.paintBadges();
     for (const m of (msgs.data || []).reverse()) this.addMsg(m);
     const inp = $('gMsg'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('gForm').addEventListener('submit', async e => {
@@ -2683,7 +2738,7 @@ const Online = {
       .subscribe();
   },
   unsub() { if (this.chan) { try { this.sb.removeChannel(this.chan); } catch (e) { /* */ } } this.chan = null; this.chanGid = null; },
-  onClose() { this.unsub(); },
+  onClose() { if (this.chan) { Save.d.chatSeen = new Date().toISOString(); Save.write(); } this.unsub(); },
 
   // ── Compte (écran Profil)
   renderAccount() {

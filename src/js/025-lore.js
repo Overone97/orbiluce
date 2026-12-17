@@ -139,6 +139,10 @@ const fallLine = c => { const L = FALLS[c] || FALLS.lost; return L[Math.floor(Ma
 // Sous-titres des zones du ciel infini
 const ZONE_LORE = ['Là où la nuit hésite', 'Où dérivent les Fileuses', 'Les rideaux qui se souviennent', 'Le royaume des Silences', 'Là où naissent les étoiles'];
 
+// Veillées : jours joués d'affilée. Récompense croissante, plafonnée.
+const streakReward = n => Math.min(10 + (n - 1) * 5, 50);
+const STREAK_LINES = ['Le ciel a remarqué que tu es revenue.', 'Les étoiles commencent à t\'attendre.', 'Une Veillée de plus. Aïa sourit.', 'Le Chœur connaît ton nom, maintenant.'];
+
 // Petites phrases d'Aïa sur l'écran titre, selon la progression
 function aiaLine() {
   const d = Save.d, st = advTotalStars();

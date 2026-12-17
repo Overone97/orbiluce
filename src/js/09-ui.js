@@ -97,6 +97,12 @@ const UI = {
     $('tMissDot').hidden = !d.active.length;
     $('bAdv').classList.toggle('glow', !d.plays);
     $('tTag').textContent = aiaLine();
+    const vk = d.streak, alive = vk.last === todaySeed() || vk.last === yesterdaySeed();
+    $('tStreak').hidden = !(alive && vk.n > 1);
+    $('tStreak').textContent = `${vk.n} nuits de Veillée`;
+    $('tStreak').title = vk.last === todaySeed() ? 'Veillée de cette nuit faite' : 'Jouez aujourd\'hui pour continuer la série';
+    $('tStreak').classList.toggle('todo', vk.last !== todaySeed());
+    Online.badges();
     $('tJourDot').hidden = !this.journalNew();
     this.refreshOnline();
   },
