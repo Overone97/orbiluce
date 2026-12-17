@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Orbiluce</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="Orbiluce est un jeu d’arcade à une touche jouable sur ordinateur et mobile. Le joueur lance Luce, une petite étincelle en orbite, d’étoile en étoile pour rallumer un ciel nocturne. Mode Aventure en quatre mondes, mode Infini, Défi du jour avec paliers et classement partagé, profil à niveaux, apparences à débloquer. Univers lumineux sur fond de nuit violette.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Rallume le ciel, une orbite à la fois. Jeu d'arcade à une touche, gratuit, sur navigateur et mobile.">
+<meta name="theme-color" content="#1a1240">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbiluce">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>/*@@CSS@@*/</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Ciel d'Orbiluce"></canvas>
+
+<div id="hud" hidden>
+  <div class="bar">
+    <button id="bPause" class="ico" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+    <div class="sc"><div id="hScore">0</div><div id="hCombo"></div></div>
+    <div class="dustc"><i class="gem"></i><span id="hDust">0</span></div>
+  </div>
+  <div class="sub"><span id="hDaily" hidden>Défi du jour</span><span id="hProg" hidden></span><span id="hRevive" hidden>Second éclat prêt</span></div>
+  <div id="toasts"></div>
+  <div id="banner"></div>
+  <div id="hint" hidden></div>
+</div>
+
+<section id="sTitle" class="screen title">
+  <button id="bProfile" class="chip" aria-label="Profil"><span class="orb" id="tOrb"></span><span class="who"><b id="tName"></b><small id="tLevel"></small></span><span id="tProfDot" class="dot" hidden></span></button>
+  <div class="brand">
+    <h1 class="logo">Orbiluce</h1>
+    <p class="tag">Rallume le ciel, une orbite à la fois.</p>
+  </div>
+  <div class="menu">
+    <button id="bAdv" class="btn primary big">Aventure <small class="pill" id="tAdv"></small></button>
+    <div class="row two">
+      <button id="bPlay" class="btn ghost">Infini <small id="tBest"></small></button>
+      <button id="bDaily" class="btn ghost">Défi du jour <small id="tDaily"></small></button>
+    </div>
+    <div class="row">
+      <button id="bShop" class="btn ghost">Atelier</button>
+      <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
+      <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
+    </div>
+    <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile</p>
+  </div>
+</section>
+
+<section id="sOver" class="screen" hidden>
+  <div class="card">
+    <p class="kicker" id="oKicker"></p>
+    <div id="oStars" class="bigstars" hidden></div>
+    <div class="bigscore" id="oScore">0</div>
+    <p id="oBest" class="best"></p>
+    <ul class="stats">
+      <li><b id="oLit">0</b><span>étoiles</span></li>
+      <li><b id="oCombo">×1</b><span>combo max</span></li>
+      <li><b id="oDust">+0</b><span>poussières</span></li>
+    </ul>
+    <p id="oGoal" class="goal" hidden></p>
+    <div id="oTiers" class="tiers small" hidden></div>
+    <div id="oMissions"></div>
+    <div id="oXP" class="xp"></div>
+    <div id="oNext" class="next"></div>
+    <button id="bNext" class="btn primary big" hidden>Niveau suivant</button>
+    <button id="bAgain" class="btn primary big">Rejouer</button>
+    <div class="row"><button id="bShare" class="btn ghost" hidden>Copier mon score</button><button id="bMenu" class="btn ghost">Menu</button></div>
+  </div>
+</section>
+
+<section id="sPause" class="screen dim" hidden>
+  <div class="card narrow">
+    <h2>Pause</h2>
+    <button id="bResume" class="btn primary big">Reprendre</button>
+    <button id="bQuit" class="btn ghost">Abandonner la partie</button>
+  </div>
+</section>
+
+<section id="sShop" class="screen dim" hidden>
+  <div class="card wide">
+    <header><h2>Atelier</h2><span class="wallet"><i class="gem"></i><b id="shDust">0</b></span><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div class="scroll">
+      <h3>Éclats de Luce</h3>
+      <div id="shSkins" class="grid"></div>
+      <h3>Améliorations</h3>
+      <div id="shUps" class="list"></div>
+      <p class="fine">Tout se gagne en jouant, avec la poussière d'étoile.</p>
+    </div>
+  </div>
+</section>
+
+<section id="sMissions" class="screen dim" hidden>
+  <div class="card">
+    <header><h2>Missions</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div id="msList"></div>
+    <p class="fine">Une mission accomplie rapporte sa récompense à la fin de la partie, puis une nouvelle apparaît.</p>
+  </div>
+</section>
+
+<section id="sAdv" class="screen dim" hidden>
+  <div class="card wide">
+    <header><h2>Aventure</h2><span class="wallet" id="advTotal"></span><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div id="advWorlds" class="worlds"></div>
+    <p id="advDesc" class="fine"></p>
+    <div id="advGrid" class="lvgrid"></div>
+    <p class="fine">Atteignez l'Étoile mère pour réussir le niveau. Moitié de Parfaits : 2 étoiles. 80 % de Parfaits : 3 étoiles.</p>
+  </div>
+</section>
+
+<section id="sDaily" class="screen dim" hidden>
+  <div class="card">
+    <header><h2>Défi du jour</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <p class="fine" id="dDate"></p>
+    <div id="dTiers" class="tiers"></div>
+    <h3>Classement du jour</h3>
+    <ol id="dBoard" class="board"></ol>
+    <p class="fine" id="dBoardNote"></p>
+    <button id="bDailyGo" class="btn primary big">Relever le défi</button>
+  </div>
+</section>
+
+<section id="sProfile" class="screen dim" hidden>
+  <div class="card">
+    <header><h2>Profil</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div class="prof">
+      <span class="orb big" id="pOrb"></span>
+      <div class="pf">
+        <label for="pName" class="fine">Pseudo</label>
+        <input id="pName" maxlength="16" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="lvl"><b id="pLevel"></b><span id="pTitle"></span></div>
+    <div class="pb"><i id="pBar"></i></div>
+    <p class="fine" id="pXP"></p>
+    <ul class="stats" id="pStats"></ul>
+    <h3>Prochaines récompenses</h3>
+    <div id="pNext" class="list"></div>
+  </div>
+</section>
+
+<section id="sSettings" class="screen dim" hidden>
+  <div class="card">
+    <header><h2>Réglages</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <label class="tg"><span>Effets sonores</span><input type="checkbox" id="tgSound"><i></i></label>
+    <label class="tg"><span>Musique</span><input type="checkbox" id="tgMusic"><i></i></label>
+    <label class="tg"><span>Vibrations</span><input type="checkbox" id="tgVib"><i></i></label>
+    <h3>Comment jouer</h3>
+    <ul class="how">
+      <li><b id="tHowTap">Touchez l'écran</b> : Luce quitte son orbite et file tout droit.</li>
+      <li>Entrez dans le cercle d'une étoile éteinte pour la rallumer et tourner autour.</li>
+      <li>Visez le cœur : c'est un <b>Parfait</b>, et le combo multiplie vos points.</li>
+      <li>Une étoile s'épuise pendant que vous tournez autour : repartez à temps.</li>
+      <li>Évitez les trous noirs et les éclats, ne sortez pas du ciel.</li>
+    </ul>
+    <p class="fine" id="stStats"></p>
+    <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
+    <p class="fine">Orbiluce v0.3 · Graphismes, musique et sons générés par le code. Aucune donnée collectée : la progression reste sur cet appareil.</p>
+  </div>
+</section>
+
+<script>/*@@JS@@*/</script>
+</body>
+</html>

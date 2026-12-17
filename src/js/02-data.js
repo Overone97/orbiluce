@@ -1,0 +1,94 @@
+// ───────────────────────── Données de design + sauvegarde ─────────────────────────
+
+// Zones traversées en montant (index = nombre d'étoiles générées).
+const ZONES = [
+  { name: 'Crépuscule',      at: 0,   top: '#1a1240', bot: '#5a2f6e', neb: '#ff7aa8', acc: '#ffd27a' },
+  { name: 'Nébuleuse',       at: 18,  top: '#0d1648', bot: '#55278a', neb: '#b06bff', acc: '#ff9ad5' },
+  { name: 'Aurore',          at: 40,  top: '#03223a', bot: '#0c5360', neb: '#3dffbf', acc: '#8dffd8' },
+  { name: 'Abysse',          at: 68,  top: '#04040c', bot: '#1b1238', neb: '#6a5cff', acc: '#c1b8ff' },
+  { name: 'Cœur stellaire',  at: 100, top: '#290615', bot: '#7a1c2a', neb: '#ffb347', acc: '#ffe08a' },
+];
+
+// Apparences de Luce (cosmétiques uniquement).
+const SKINS = [
+  { id: 'braise',   name: 'Braise',   c: '#ffd27a', c2: '#ff7a3d', price: 0 },
+  { id: 'givre',    name: 'Givre',    c: '#a6f2ff', c2: '#3d8bff', price: 80 },
+  { id: 'petale',   name: 'Pétale',   c: '#ffb0e0', c2: '#ff4fa0', price: 160 },
+  { id: 'comete',   name: 'Comète',   c: '#ffe0c2', c2: '#ff5a36', lvl: 3 },
+  { id: 'aurore',   name: 'Aurore',   c: '#b0ffd6', c2: '#1fc497', price: 260 },
+  { id: 'corail',   name: 'Corail',   c: '#ffc9b0', c2: '#ff5f6d', price: 320 },
+  { id: 'nova',     name: 'Nova',     c: '#fff0ff', c2: '#e83dff', lvl: 6 },
+  { id: 'eclipse',  name: 'Éclipse',  c: '#ffffff', c2: '#7a5cff', price: 420 },
+  { id: 'prisme',   name: 'Prisme',   c: '#ffffff', c2: '#ff5ec8', price: 700, rainbow: true },
+  { id: 'cosmos',   name: 'Cosmos',   c: '#d9ccff', c2: '#3a1fa8', price: 900 },
+  { id: 'couronne', name: 'Couronne', c: '#fff3b0', c2: '#ffb300', tier: 3 },
+  { id: 'sceau',    name: 'Sceau du ciel', c: '#e6fbff', c2: '#00b3ff', adv: 1 },
+];
+
+// Améliorations : modestes, plafonnées, jamais payantes en argent réel.
+const UPGRADES = [
+  { id: 'magnet', name: 'Aimant',       desc: "Attire la poussière d'étoile de plus loin.", prices: [40, 100, 200] },
+  { id: 'breath', name: 'Souffle',      desc: 'Les étoiles brûlent 12 % plus longtemps.',  prices: [60, 140, 260] },
+  { id: 'revive', name: 'Second éclat', desc: 'Une seconde chance par partie.',             prices: [300] },
+];
+const MAGNET_R = [18, 42, 66, 92];
+
+const Save = (() => {
+  const KEY = 'orbiluce.save.v1';
+  const def = () => ({
+    v: 1, best: 0, dust: 0, totalDust: 0, plays: 0, skin: 'braise', owned: { braise: 1 },
+    up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
+    sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
+    name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
+  });
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
+  const d = Object.assign(def(), raw || {});
+  d.up = Object.assign(def().up, d.up || {});
+  d.owned = Object.assign({ braise: 1 }, d.owned || {});
+  d.daily = Object.assign(def().daily, d.daily || {});
+  d.adv = d.adv || {}; d.dt = d.dt || { date: 0, tiers: [] }; d.runs = d.runs || { date: 0, list: [] };
+  if (!d.name) d.name = 'Luce-' + String(Math.floor(100 + Math.random() * 900));
+  return {
+    d,
+    write() { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* stockage indisponible */ } },
+    wipe() { try { localStorage.removeItem(KEY); } catch (e) { /* */ } },
+  };
+})();
+const skinOf = id => SKINS.find(s => s.id === id) || SKINS[0];
+
+// ── Profil : niveau de compte
+const TITLES = [[1, 'Étincelle'], [3, 'Lueur'], [5, 'Flamme'], [8, 'Astre'], [12, 'Constellation'], [20, 'Supernova']];
+function xpNeed(L) { return 60 + L * 40; }
+function levelInfo(xp) {
+  let L = 1, rest = xp;
+  while (rest >= xpNeed(L)) { rest -= xpNeed(L); L++; }
+  let title = TITLES[0][1]; for (const [l, t] of TITLES) if (L >= l) title = t;
+  return { level: L, into: rest, need: xpNeed(L), title };
+}
+const levelReward = L => 15 + L * 5;
+
+// ── Aventure : 4 mondes de 8 niveaux, chacun avec son atmosphère et ses obstacles
+const WORLDS = [
+  { zone: 0, name: 'Crépuscule', desc: 'Les premières étoiles. Apprenez le Parfait.' },
+  { zone: 1, name: 'Nébuleuse', desc: 'Des étoiles qui dérivent et des éclats qui passent.' },
+  { zone: 2, name: 'Aurore', desc: 'Cercles pulsants, éclats rapides, premiers trous noirs.' },
+  { zone: 3, name: 'Abysse', desc: 'Trous noirs partout. Pour les plus précis.' },
+];
+const LEVELS_PER_WORLD = 8;
+function levelCfg(w, l) { return { zone: WORLDS[w].zone, len: 6 + l + w * 2, diff: l / (LEVELS_PER_WORLD - 1) }; }
+const advKey = (w, l) => `${w}-${l}`;
+function advUnlocked(w, l) {
+  if (w === 0 && l === 0) return true;
+  if (l > 0) return !!Save.d.adv[advKey(w, l - 1)];
+  return !!Save.d.adv[advKey(w - 1, LEVELS_PER_WORLD - 1)];
+}
+function advTotalStars() { return Object.values(Save.d.adv).reduce((a, b) => a + b, 0); }
+
+// ── Défi du jour : paliers de score et récompenses (une fois par jour)
+const TIERS = [
+  { id: 'bronze',  name: 'Bronze',  score: 150,  dust: 10,  xp: 15, c: '#e0a070' },
+  { id: 'argent',  name: 'Argent',  score: 400,  dust: 25,  xp: 30, c: '#d8e2ff' },
+  { id: 'or',      name: 'Or',      score: 900,  dust: 50,  xp: 50, c: '#ffd45c' },
+  { id: 'diamant', name: 'Diamant', score: 1800, dust: 100, xp: 80, c: '#8ff6ff' },
+];

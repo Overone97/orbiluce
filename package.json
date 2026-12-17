@@ -1,0 +1,17 @@
+{
+  "name": "orbiluce",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Orbiluce — jeu d'arcade à une touche, web + mobile (PWA)",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "npx http-server dist -p 8080 -c-1",
+    "icons": "node tools/icons.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "visual": "node tools/visual.mjs",
+    "pwa": "node tools/pwa.mjs",
+    "balance": "node tools/balance.mjs"
+  },
+  "devDependencies": { "playwright": "^1.63.0" }
+}
