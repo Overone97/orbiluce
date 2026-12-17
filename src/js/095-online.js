@@ -13,6 +13,12 @@ const GUILD_TIERS = [
 const BAD_WORDS = /\b(connard\w*|connasse\w*|pute\w*|salop\w*|encul\w*|merde\w*|fdp|ntm|nique\w*|batard\w*|bâtard\w*|fuck\w*|shit\w*|bitch\w*|nazi\w*)\b/gi;
 const clean = t => String(t).replace(BAD_WORDS, m => m[0] + '*'.repeat(m.length - 1));
 const GUILD_COLORS = ['#ffd27a', '#ff8fb8', '#8dffd8', '#7fc4ff', '#c59bff', '#ff9f6b'];
+const GUILD_MAX = 30;
+const GUILD_ROLES = [
+  { n: 'Étoile', ic: '✧', d: ': membre. Joue, discute et fait grandir l\'événement de la semaine.' },
+  { n: 'Astre', ic: '✦', d: ': meneur (5 au plus). Accueille, modifie la devise et peut exclure une Étoile pour 24 h.' },
+  { n: 'Étoile polaire', ic: '★', d: ': cheffe, une seule. Nomme les Astres, change la couleur et peut transmettre son rôle. Si elle part, l\'Astre le plus avancé prend le relais.' },
+];
 
 const Online = {
   sb: null, user: null, cfg: null, profile: null,
@@ -250,6 +256,7 @@ const Online = {
   },
 
   // Constellations
+  // Rangs : 2 Étoile polaire (cheffe), 1 Astre (meneur), 0 Étoile (membre). Les droits sont vérifiés côté serveur.
   async openGuild() {
     if (Save.d.online !== 1 && this.state === 'off') { if (UI.askOnline(() => this.waitOn(() => this.openGuild()))) return; }
     $('sGuild').hidden = false;
@@ -259,21 +266,28 @@ const Online = {
     box.innerHTML = '<p class="fine">Chargement…</p>';
     const pr = await this.sb.from('profiles').select('*').eq('id', this.uid()).maybeSingle();
     this.profile = pr.data || this.profile;
+    this.gv2 = !!(this.profile && 'guild_role' in this.profile);
     const gid = this.profile && this.profile.guild_id;
     if (gid) return this.renderGuild(gid);
     this.renderGuildList();
   },
   async renderGuildList() {
     const box = $('guBody'), wk = weekKey();
-    const [gs, st] = await Promise.all([
-      this.sb.from('guilds').select('id,name,color').order('created_at', { ascending: false }).limit(30),
+    const [gs, st, mb] = await Promise.all([
+      this.sb.from('guilds').select('*').order('created_at', { ascending: false }).limit(30),
       this.sb.from('guild_stats').select('guild_id,lit').eq('week', wk),
+      this.sb.from('profiles').select('guild_id').not('guild_id', 'is', null).limit(1000),
     ]);
-    const lit = {}; for (const x of st.data || []) lit[x.guild_id] = x.lit;
+    const lit = {}, cnt = {};
+    for (const x of st.data || []) lit[x.guild_id] = x.lit;
+    for (const x of mb.data || []) cnt[x.guild_id] = (cnt[x.guild_id] || 0) + 1;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
-    box.innerHTML = `<p class="fine">Rejoignez une Constellation : chaque étoile que vous rallumez compte pour l'événement de la semaine, et vous discutez en direct avec vos coéquipiers.</p>`
-      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(clean(g.name))}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
-      + `<h3>Fonder une Constellation</h3><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
+    box.innerHTML = `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
+      + `<h3>Constellations de la semaine</h3><ol class="board glist">${list.map(g => {
+        const n = cnt[g.id] || 0, full = n >= GUILD_MAX;
+        return `<li><span class="gdot" style="background:${esc(g.color)};color:${esc(g.color)}"></span><span class="nm"><b>${esc(clean(g.name))}</b>${g.motto ? `<small>« ${esc(clean(g.motto))} »</small>` : ''}<small>${n}/${GUILD_MAX} membres · ${lit[g.id] || 0} ★ cette semaine</small></span><button class="btn ghost small" data-join="${g.id}" ${full ? 'disabled' : ''}>${full ? 'Complète' : 'Rejoindre'}</button></li>`;
+      }).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
+      + `<h3>Fonder une Constellation</h3><p class="fine">Vous en deviendrez l'Étoile polaire.</p><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
       + `<div class="swatches">${GUILD_COLORS.map((c, i) => `<button class="sw${i ? '' : ' on'}" data-col="${c}" style="background:${c}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div>`
       + `<button class="btn primary" id="bGCreate">Fonder</button><p class="fine" id="gErr"></p>`;
     let col = GUILD_COLORS[0];
@@ -281,51 +295,122 @@ const Online = {
       e.stopPropagation(); col = b.dataset.col; box.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
     }));
     box.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.joinGuild(b.dataset.join); }));
+    this.bindHelp(box);
     const inp = $('gName'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('bGCreate').addEventListener('click', async e => {
       e.stopPropagation();
       const name = inp.value.replace(/[<>]/g, '').trim();
       if (name.length < 3) { $('gErr').textContent = 'Le nom doit faire au moins 3 lettres.'; return; }
-      const { data, error } = await this.sb.from('guilds').insert({ name, color: col, created_by: this.uid() }).select('id').single();
-      if (error) { $('gErr').textContent = /duplicate|unique/i.test(error.message) ? 'Ce nom est déjà pris.' : 'Création impossible pour le moment.'; return; }
-      Sfx.buy(); this.joinGuild(data.id);
+      let id = null, error = null;
+      if (this.gv2) ({ data: id, error } = await this.sb.rpc('create_guild', { n: name, c: col }));
+      else { const r = await this.sb.from('guilds').insert({ name, color: col, created_by: this.uid() }).select('id').single(); error = r.error; id = r.data && r.data.id; }
+      if (error || !id) { $('gErr').textContent = error && /duplicate|unique/i.test(error.message) ? 'Ce nom est déjà pris.' : 'Création impossible pour le moment.'; return; }
+      Sfx.buy();
+      if (this.gv2) { this.setMyGuild(id, 2); this.renderGuild(id); } else this.joinGuild(id);
     });
   },
+  rolesHelp() {
+    return `<button class="linkb" data-help>Qui fait quoi ?</button><ul class="roles" hidden>${[2, 1, 0].map(r => `<li><i class="rk r${r}">${GUILD_ROLES[r].ic}</i><b>${GUILD_ROLES[r].n}</b> ${GUILD_ROLES[r].d}</li>`).join('')}</ul>`;
+  },
+  bindHelp(box) {
+    const b = box.querySelector('[data-help]');
+    if (b) b.addEventListener('click', e => { e.stopPropagation(); const u = b.nextElementSibling; u.hidden = !u.hidden; b.textContent = u.hidden ? 'Qui fait quoi ?' : 'Masquer les rangs'; });
+  },
+  setMyGuild(gid, role = 0) {
+    if (!this.profile) this.profile = {};
+    this.profile.guild_id = gid; this.profile.guild_role = role;
+  },
   async joinGuild(gid) {
-    await this.sb.from('profiles').update({ guild_id: gid }).eq('id', this.uid());
-    if (this.profile) this.profile.guild_id = gid; else this.profile = { guild_id: gid };
+    if (this.gv2) {
+      const { data, error } = await this.sb.rpc('join_guild', { g: gid });
+      if (error || data !== 'ok') {
+        UI.toast(data === 'kicked' ? 'Vous avez été exclu de cette Constellation (24 h).' : data === 'full' ? 'Cette Constellation est complète.' : data === 'gone' ? "Cette Constellation s'est éteinte." : 'Impossible de rejoindre pour le moment.');
+        return this.renderGuildList();
+      }
+    } else await this.sb.from('profiles').update({ guild_id: gid }).eq('id', this.uid());
+    this.setMyGuild(gid, 0);
     this.renderGuild(gid);
   },
   async leaveGuild() {
-    await this.sb.from('profiles').update({ guild_id: null }).eq('id', this.uid());
-    if (this.profile) this.profile.guild_id = null;
+    if (this.gv2) await this.sb.rpc('leave_guild');
+    else await this.sb.from('profiles').update({ guild_id: null }).eq('id', this.uid());
+    this.setMyGuild(null, 0);
     this.unsub(); this.renderGuildList();
   },
   async renderGuild(gid) {
-    const box = $('guBody'), wk = weekKey(), d = Save.d;
+    const box = $('guBody'), wk = weekKey(), d = Save.d, me = this.uid();
     const [g, st, mem, msgs] = await Promise.all([
-      this.sb.from('guilds').select('id,name,color').eq('id', gid).maybeSingle(),
+      this.sb.from('guilds').select('*').eq('id', gid).maybeSingle(),
       this.sb.from('guild_stats').select('lit').eq('guild_id', gid).eq('week', wk).maybeSingle(),
-      this.sb.from('profiles').select('id,name,level').eq('guild_id', gid).order('level', { ascending: false }).limit(30),
+      this.sb.from('profiles').select('*').eq('guild_id', gid).limit(GUILD_MAX + 5),
       this.sb.from('messages').select('id,user_id,name,body,created_at').eq('guild_id', gid).order('created_at', { ascending: false }).limit(40),
     ]);
-    if (!g.data) { if (this.profile) this.profile.guild_id = null; return this.renderGuildList(); }
-    const lit = (st.data && st.data.lit) || 0;
+    if (!g.data) { this.setMyGuild(null, 0); return this.renderGuildList(); }
+    const G = g.data, lit = (st.data && st.data.lit) || 0;
+    // Rang de chacun (avant la migration du serveur : la fondatrice est l'Étoile polaire)
+    const members = (mem.data || []).map(m => Object.assign({}, m, { r: this.gv2 ? (m.guild_role | 0) : (m.id === G.created_by ? 2 : 0), w: m.week_key === wk ? (m.week_lit | 0) : 0 }));
+    members.sort((a, b) => b.r - a.r || b.w - a.w || b.level - a.level);
+    if (!members.some(m => m.id === me)) { this.setMyGuild(null, 0); UI.toast("Vous ne faites plus partie de cette Constellation."); return this.renderGuildList(); }
+    this.gRoles = {}; for (const m of members) this.gRoles[m.id] = m.r;
+    const myR = this.gRoles[me] || 0; this.setMyGuild(gid, myR);
     // Paliers de l'événement : récompense une fois par semaine et par joueur
     if (d.gw.week !== wk) d.gw = { week: wk, claimed: [] };
     let gain = 0;
     for (const t of GUILD_TIERS) if (lit >= t.lit && !d.gw.claimed.includes(t.lit)) { d.gw.claimed.push(t.lit); d.dust += t.dust; gain += t.dust; }
     if (gain) { Save.write(); Sfx.buy(); UI.toast(`Événement de Constellation : +${gain} poussières`); UI.refreshTitle(); }
     const next = GUILD_TIERS.find(t => lit < t.lit), top = next ? next.lit : GUILD_TIERS[GUILD_TIERS.length - 1].lit;
-    $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(g.data.color)}"></span>${esc(g.data.name)}`;
-    box.innerHTML = `<h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
+    const R = GUILD_ROLES[myR], tab = this.gTab || 'event';
+    $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(G.color)};color:${esc(G.color)}"></span>${esc(G.name)}`;
+    const canEdit = this.gv2 && myR >= 1;
+    box.innerHTML = `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
+      + `<p class="myrank">Votre rang : <i class="rk r${myR}">${R.ic}</i><b>${R.n}</b> · ${members.length}/${GUILD_MAX} membres</p>`
+      + (canEdit ? `<div class="gedit" hidden><div class="pf gnew"><input id="gMotto" maxlength="80" placeholder="Devise (80 caractères)" value="${esc(G.motto || '')}" autocomplete="off"></div>`
+        + (myR === 2 ? `<div class="swatches">${GUILD_COLORS.map(c => `<button class="sw${c === G.color ? ' on' : ''}" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div>` : '')
+        + `<button class="btn primary small" id="bGInfo">Enregistrer</button></div><button class="linkb" id="bGEdit">Modifier la devise${myR === 2 ? ' et la couleur' : ''}</button> · ` : '')
+      + this.rolesHelp() + `</div>`
+      + `<div class="tabs" role="tablist">${[['event', 'Événement'], ['chat', 'Discussion'], ['members', 'Membres']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>`
+      + `<div data-pane="event"${tab === 'event' ? '' : ' hidden'}><h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
       + `<div class="gtiers">${GUILD_TIERS.map(t => `<span class="${lit >= t.lit ? 'on' : ''}">${t.name} · ${t.lit} ★ · <i class="gem"></i>${t.dust}</span>`).join('')}</div>`
-      + `<h3>Discussion</h3><div class="chat" id="gChat"></div>`
+      + `<h3>Meilleurs contributeurs</h3><ol class="board">${members.filter(m => m.w > 0).sort((a, b) => b.w - a.w).slice(0, 5).map((m, i) => `<li class="${m.id === me ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(clean(m.name))}</span><b>${m.w} ★</b></li>`).join('') || '<li class="fine">Personne encore cette semaine. Lancez une partie !</li>'}</ol></div>`
+      + `<div data-pane="chat"${tab === 'chat' ? '' : ' hidden'}><div class="chat" id="gChat"></div>`
       + `<p class="fine">Restez bienveillant. Touchez deux fois le message d'un joueur pour le masquer.</p>`
-      + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form>`
-      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
-      + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
+      + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form></div>`
+      + `<div data-pane="members"${tab === 'members' ? '' : ' hidden'}>${[2, 1, 0].map(r => {
+        const L = members.filter(m => m.r === r); if (!L.length) return '';
+        return `<h3><i class="rk r${r}">${GUILD_ROLES[r].ic}</i> ${r === 0 ? 'Étoiles' : r === 1 ? 'Astres' : 'Étoile polaire'}</h3><ol class="board gmem">${L.map(m => this.memberRow(m, myR, me)).join('')}</ol>`;
+      }).join('')}<p class="fine" id="gMemMsg"></p>`
+      + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button></div>`;
+    box.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); this.gTab = b.dataset.tab;
+      box.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+      box.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+      if (b.dataset.tab === 'chat') { const c = $('gChat'); c.scrollTop = c.scrollHeight; }
+    }));
+    this.bindHelp(box);
+    if (canEdit) {
+      let col = G.color;
+      $('bGEdit').addEventListener('click', e => { e.stopPropagation(); box.querySelector('.gedit').hidden = false; $('bGEdit').hidden = true; $('gMotto').focus(); });
+      box.querySelectorAll('.gedit [data-col]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); col = b.dataset.col; box.querySelectorAll('.gedit .sw').forEach(x => x.classList.toggle('on', x === b)); }));
+      $('gMotto').addEventListener('keydown', e => e.stopPropagation());
+      $('bGInfo').addEventListener('click', async e => {
+        e.stopPropagation();
+        const { data } = await this.sb.rpc('set_guild_info', { m: $('gMotto').value.replace(/[<>]/g, '').trim().slice(0, 80), c: col });
+        UI.toast(data === 'ok' ? 'Constellation mise à jour' : 'Modification refusée'); this.renderGuild(gid);
+      });
+    }
+    // Actions sur les membres (selon le rang)
+    box.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); const row = b.closest('li').querySelector('.gact'); row.hidden = !row.hidden;
+    }));
+    box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async e => {
+      e.stopPropagation();
+      const [act, uid] = b.dataset.act.split(':');
+      if ((act === 'kick' || act === 'lead') && !b.dataset.arm) { b.dataset.arm = 1; b.classList.add('arm'); b.textContent = act === 'kick' ? 'Confirmer l\'exclusion' : 'Confirmer la passation'; return; }
+      const r = act === 'kick' ? await this.sb.rpc('kick_member', { target: uid }) : await this.sb.rpc('set_role', { target: uid, r: { up: 1, down: 0, lead: 2 }[act] });
+      const msg = { ok: { kick: 'Membre exclu pour 24 h', up: 'Nouvel Astre nommé', down: 'Redevenu Étoile', lead: 'Vous avez transmis le rôle d\'Étoile polaire' }[act], max: '5 Astres au plus par Constellation.' }[r.data] || 'Action refusée';
+      UI.toast(msg); if (r.data === 'ok') Sfx.buy(); this.renderGuild(gid);
+    }));
     const chat = $('gChat');
     chat.innerHTML = ''; this.msgCache = [];
     d.chatSeen = new Date().toISOString(); Save.write(); this.newChat = 0; this.paintBadges();
@@ -336,18 +421,39 @@ const Online = {
       const body = inp.value.trim().slice(0, 200);
       if (!body || performance.now() - this.lastSend < 1500) return;
       this.lastSend = performance.now(); inp.value = '';
-      const { data, error } = await this.sb.from('messages').insert({ guild_id: gid, user_id: this.uid(), name: Save.d.name.slice(0, 16), body }).select().single();
+      const { data, error } = await this.sb.from('messages').insert({ guild_id: gid, user_id: me, name: Save.d.name.slice(0, 16), body }).select().single();
       if (error) UI.toast('Message non envoyé'); else this.addMsg(data);
     });
-    $('bGLeave').addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.leaveGuild(); });
+    const lv = $('bGLeave');
+    lv.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui();
+      if (!lv.dataset.arm) {
+        lv.dataset.arm = 1;
+        lv.textContent = myR === 2 && members.length > 1 ? 'Confirmer : votre rôle passera à un Astre' : members.length === 1 ? 'Confirmer : la Constellation s\'éteindra' : 'Confirmer : quitter';
+        return;
+      }
+      this.leaveGuild();
+    });
     this.sub(gid);
+  },
+  memberRow(m, myR, me) {
+    const acts = [];
+    if (this.gv2 && m.id !== me && m.r < myR) {
+      if (myR === 2 && m.r === 0) acts.push(['up', 'Nommer Astre']);
+      if (myR === 2 && m.r === 1) acts.push(['down', 'Redevenir Étoile'], ['lead', 'Transmettre Étoile polaire']);
+      acts.push(['kick', 'Exclure 24 h']);
+    }
+    return `<li class="${m.id === me ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}${m.id === me ? ' <em class="you">(vous)</em>' : ''}<small>niv. ${m.level} · ${m.w} ★ cette semaine</small></span>`
+      + (acts.length ? `<button class="btn ghost small more" data-more aria-label="Actions">⋯</button><div class="gact" hidden>${acts.map(([a, n]) => `<button class="btn ghost small${a === 'kick' ? ' danger' : ''}" data-act="${a}:${m.id}">${n}</button>`).join('')}</div>` : '')
+      + `</li>`;
   },
   addMsg(m) {
     const chat = $('gChat'); if (!chat || chat.querySelector(`[data-id="${m.id}"]`)) return;
     this.msgCache = this.msgCache || []; if (!this.msgCache.some(x => x.id === m.id)) this.msgCache = [...this.msgCache.slice(-80), m];
     const el = document.createElement('p'), mine = m.user_id === this.uid(), muted = (Save.d.muted || []).includes(m.user_id);
     el.dataset.id = m.id; el.dataset.uid = m.user_id; el.className = mine ? 'mine' : muted ? 'muted' : '';
-    el.innerHTML = muted ? `<i>Message masqué</i>` : `<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
+    const rk = (this.gRoles || {})[m.user_id] | 0;
+    el.innerHTML = muted ? `<i>Message masqué</i>` : `${rk ? `<i class="rk r${rk}" title="${GUILD_ROLES[rk].n}">${GUILD_ROLES[rk].ic}</i>` : ''}<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
     if (!mine) el.addEventListener('click', e => {
       e.stopPropagation();
       const L = Save.d.muted = Save.d.muted || [], i = L.indexOf(m.user_id);

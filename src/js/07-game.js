@@ -25,7 +25,7 @@ class Game {
     this.placeOnOrbit();
     this.camY = h.y - VIEW.h * 0.5;
     this.lastLit = h; this.hitstop = 0; this.shake = 0; this.flash = 0; this.overT = 0;
-    this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0;
+    this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0; this.elanLeft = Save.d.up.elan > 0 ? 1 : 0;
     this.liveDone = new Set();
     Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone;
   }
@@ -171,9 +171,10 @@ class Game {
     s.pop = 1;
     if (s.lit) { Sfx.relight(); return; }
     s.lit = true; this.lit++; this.captures++;
-    const perfect = b < s.r + 9;
+    const perfect = b < s.r + perfectPad();
     const prevCombo = this.combo;
     if (perfect) { this.combo = Math.min(this.combo + 1, 12); this.streak++; this.perfects++; }
+    else if (this.elanLeft > 0 && this.combo > 1) { this.elanLeft--; this.streak = 0; this.fx.pop(s.x, s.y + s.r + 30, 'Élan : combo gardé', '#9fe6ff', 16); }
     else { this.combo = 1; this.streak = 0; }
     this.maxCombo = Math.max(this.maxCombo, this.combo); this.bestStreak = Math.max(this.bestStreak, this.streak);
     const mult = (s.type === 'tiny' ? 2 : 1) * (s.type === 'gold' ? 3 : 1) * (s.type === 'goal' ? 5 : 1), pts = 10 * this.combo * mult;
@@ -183,6 +184,8 @@ class Game {
     if (s.type === 'gold') { this.gold++; this.addDust(10); this.fx.pop(s.x, s.y + s.r + 26, '+10 poussières', '#ffe9a8', 16); }
     this.fx.ring(s.x, s.y, acc, s.r, s.g + 30, 0.6, 4);
     this.fx.burst(s.x, s.y, acc, perfect ? 30 : 16, perfect ? 260 : 170, 0.7, 3);
+    const skn = skinOf(Save.d.skin);
+    if (skn.fw) for (const [i, fc] of ['#ff5e8a', '#ffd84d', '#5ee0ff'].entries()) this.fx.burst(s.x + (i - 1) * 18, s.y - s.r - 10 - i * 6, fc, perfect ? 16 : 9, perfect ? 230 : 160, 0.9, 2.6);
     if (perfect) {
       this.fx.ring(s.x, s.y, '#ffffff', s.r, s.g + 70, 0.8, 2);
       this.fx.pop(s.x, s.y - s.r - 26, this.combo > 1 ? `Parfait ×${this.combo}` : 'Parfait', '#ffffff', 22 + Math.min(this.combo, 8));
@@ -278,6 +281,8 @@ class Game {
       dust: this.runDust, zone: this.zone, rewards: [], fall: won ? '' : fallLine(this.cause) };
     const before = levelInfo(d.xp);
     let xp = this.lit + this.perfects;
+    const harvest = Math.round(this.runDust * 0.1 * (d.up.harvest || 0));
+    if (harvest > 0) { d.dust += harvest; r.rewards.push({ text: 'Moisson', reward: harvest }); }
     d.plays++; d.dust += this.runDust; d.totalDust += this.runDust; d.lit += this.lit; d.perfects += this.perfects;
 
     if (this.mode === 'endless') { r.newBest = this.score > d.best; if (r.newBest) d.best = this.score; r.best = d.best; }

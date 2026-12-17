@@ -23,6 +23,7 @@ function filt(rows, params) {
       if (op === 'eq') return String(x) === val;
       if (op === 'is') return x === null || x === undefined;
       if (op === 'neq') return String(x) !== val;
+      if (op === 'not' && val === 'is.null') return x !== null && x !== undefined;
       return true;
     });
   }
@@ -32,7 +33,43 @@ function filt(rows, params) {
   return out;
 }
 const now = () => new Date().toISOString();
+const prof = u => { let p = db.profiles.find(x => x.id === u); if (!p) db.profiles.push(p = { id: u, name: 'Luce', level: 1 }); for (const [k, v] of Object.entries({ guild_id: null, guild_role: 0, week_lit: 0, week_key: 0, joined_at: null })) if (!(k in p)) p[k] = v; return p; };
+const ensureLead = g => {
+  const M = db.profiles.filter(p => p.guild_id === g);
+  if (!M.length) { db.guilds = db.guilds.filter(x => x.id !== g); return; }
+  if (M.some(p => p.guild_role === 2)) return;
+  M.sort((a, b) => b.guild_role - a.guild_role || b.level - a.level)[0].guild_role = 2;
+};
+const kicks = [];
 const rpc = {
+  leave_guild(u) { const p = prof(u), g = p.guild_id; if (!g) return null; Object.assign(p, { guild_id: null, guild_role: 0, week_lit: 0 }); ensureLead(g); return null; },
+  join_guild(u, { g }) {
+    const p = prof(u); if (!db.guilds.some(x => x.id === g)) return 'gone'; if (p.guild_id === g) return 'ok';
+    if (kicks.some(k => k.g === g && k.u === u && k.until > Date.now())) return 'kicked';
+    if (db.profiles.filter(x => x.guild_id === g).length >= 30) return 'full';
+    if (p.guild_id) rpc.leave_guild(u);
+    Object.assign(p, { guild_id: g, guild_role: 0, week_lit: 0, joined_at: now() }); ensureLead(g); return 'ok';
+  },
+  create_guild(u, { n, c }) {
+    if (db.guilds.some(g => g.name === n.trim())) throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
+    const g = { id: uuid(), name: n.trim(), color: c, motto: '', created_by: u, created_at: now() }; db.guilds.push(g);
+    rpc.leave_guild(u); Object.assign(prof(u), { guild_id: g.id, guild_role: 2, week_lit: 0, joined_at: now() }); return g.id;
+  },
+  set_role(u, { target, r }) {
+    const me = prof(u), t = prof(target);
+    if (!me.guild_id || t.guild_id !== me.guild_id || target === u || me.guild_role !== 2) return 'no';
+    if (r === 1 && t.guild_role < 1 && db.profiles.filter(x => x.guild_id === me.guild_id && x.guild_role === 1).length >= 5) return 'max';
+    if (r === 2) me.guild_role = 1; t.guild_role = r; return 'ok';
+  },
+  kick_member(u, { target }) {
+    const me = prof(u), t = prof(target);
+    if (!me.guild_id || t.guild_id !== me.guild_id || t.guild_role >= me.guild_role) return 'no';
+    Object.assign(t, { guild_id: null, guild_role: 0, week_lit: 0 }); kicks.push({ g: me.guild_id, u: target, until: Date.now() + 864e5 }); return 'ok';
+  },
+  set_guild_info(u, { m, c }) {
+    const me = prof(u); if (!me.guild_id || me.guild_role < 1) return 'no';
+    const g = db.guilds.find(x => x.id === me.guild_id); g.motto = m.slice(0, 80); if (me.guild_role === 2 && /^#[0-9a-f]{6}$/i.test(c)) g.color = c; return 'ok';
+  },
   take_duel(u) {
     const d = db.duels.filter(x => x.challenger !== u && x.status === 'open').sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0];
     if (!d) return null;
@@ -43,17 +80,18 @@ const rpc = {
   add_guild_lit(u, { n, wk }) {
     const g = (db.profiles.find(p => p.id === u) || {}).guild_id; if (!g) return null;
     let s = db.guild_stats.find(x => x.guild_id === g && x.week === wk); if (!s) db.guild_stats.push(s = { guild_id: g, week: wk, lit: 0 });
-    s.lit += Math.min(Math.max(n, 0), 400); return s.lit;
+    const k = Math.min(Math.max(n, 0), 400), me = prof(u); s.lit += k;
+    me.week_lit = me.week_key === wk ? me.week_lit + k : k; me.week_key = wk; return s.lit;
   },
   set_recovery(u, { code }) { db.recovery = db.recovery.filter(r => r.user_id !== u); db.recovery.push({ user_id: u, code_hash: code.toUpperCase() }); return null; },
   claim_recovery(u, { code }) {
     const r = db.recovery.find(x => x.code_hash === code.toUpperCase()); if (!r || r.user_id === u) return null;
     const s = db.saves.find(x => x.user_id === r.user_id), p = db.profiles.find(x => x.id === r.user_id);
     db.saves = db.saves.filter(x => x.user_id !== u); db.saves.push({ user_id: u, data: s ? s.data : {} });
-    db.profiles = db.profiles.filter(x => x.id !== u); db.profiles.push({ id: u, name: p ? p.name : 'Luce', level: p ? p.level : 1, guild_id: p ? p.guild_id : null });
+    db.profiles = db.profiles.filter(x => x.id !== u); db.profiles.push({ id: u, name: p ? p.name : 'Luce', level: p ? p.level : 1, guild_id: p ? p.guild_id : null, guild_role: p ? p.guild_role : 0, week_lit: 0, week_key: 0 }); if (p) { p.guild_id = null; p.guild_role = 0; }
     r.user_id = u; return s ? s.data : {};
   },
-  delete_me(u) { for (const t of Object.keys(db)) db[t] = db[t].filter(r => r.user_id !== u && r.id !== u && r.challenger !== u); delete users[u]; return null; },
+  delete_me(u) { const g = prof(u).guild_id; for (const t of Object.keys(db)) db[t] = db[t].filter(r => r.user_id !== u && r.id !== u && r.challenger !== u); delete users[u]; ensureLead(g); return null; },
 };
 function broadcast(rec) {
   for (const s of sockets) for (const sub of s.subs) {
@@ -77,7 +115,7 @@ async function handle(route) {
   if (path === '/auth/v1/logout') return json(undefined, 204);
   if (path.startsWith('/auth/v1/token')) { const u = users[(body.refresh_token || '').slice(2)]; return json({ access_token: jwt(u), token_type: 'bearer', expires_in: 3600, refresh_token: body.refresh_token, user: u }); }
   const u = uidOf(req);
-  if (path.startsWith('/rest/v1/rpc/')) { const fn = path.split('/').pop(); return json(rpc[fn](u, body || {})); }
+  if (path.startsWith('/rest/v1/rpc/')) { const fn = path.split('/').pop(); try { return json(rpc[fn](u, body || {})); } catch (e) { return json({ message: e.message, code: e.code }, 409); } }
   const tbl = path.split('/').pop(); if (!db[tbl]) return json({ message: 'no table ' + tbl }, 404);
   const P = url.searchParams, single = (req.headers()['accept'] || '').includes('vnd.pgrst.object');
   const pref = req.headers()['prefer'] || '';
@@ -96,12 +134,13 @@ async function handle(route) {
       if (tbl === 'messages') Object.assign(r, { id: seq++, created_at: now() });
       const keys = pk[tbl];
       const ex = keys && db[tbl].find(x => keys.every(k => String(x[k]) === String(r[k])));
+      if (tbl === 'profiles') { for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at']) delete r[k]; const tg = ex || prof(r.id); Object.assign(tg, r); res.push(tg); continue; }
       if (ex && pref.includes('merge-duplicates')) { Object.assign(ex, r); res.push(ex); }
       else if (ex) return json({ message: 'duplicate', code: '23505' }, 409);
       else { db[tbl].push(r); res.push(r); if (tbl === 'messages') broadcast(r); }
     }
   } else if (m === 'PATCH') {
-    res = filt(db[tbl], P); for (const r of res) Object.assign(r, body);
+    res = filt(db[tbl], P); const b2 = { ...body }; if (tbl === 'profiles') for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at']) delete b2[k]; for (const r of res) Object.assign(r, b2);
   }
   if (!pref.includes('return=representation') && m !== 'GET') return json(undefined, 201);
   if (single) return res.length === 1 ? json(res[0]) : json({ message: 'not single', code: 'PGRST116' }, 406);
@@ -173,7 +212,7 @@ await A.page.click('#bMenu'); await A.page.waitForTimeout(300);
 await A.page.click('#bGuild'); await A.page.waitForTimeout(800);
 await A.page.fill('#gName', 'Orion'); await A.page.click('#bGCreate'); await A.page.waitForTimeout(1200);
 log('A guild title:', await A.page.textContent('#guTitle'), '| A profile guild:', db.profiles.find(p => p.name === 'Astra').guild_id);
-await A.page.fill('#gMsg', 'Bienvenue dans Orion !'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(800);
+await A.page.click('[data-tab="chat"]'); await A.page.fill('#gMsg', 'Bienvenue dans Orion !'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(800);
 log('A chat:', await A.page.textContent('#gChat'));
 
 // Joueur B (iPhone)
@@ -197,17 +236,33 @@ await B.page.tap('#bMenu'); await B.page.waitForTimeout(300);
 await B.page.tap('#bGuild'); await B.page.waitForTimeout(1000);
 await B.page.tap('[data-join]'); await B.page.waitForTimeout(1200);
 log('B chat:', await B.page.textContent('#gChat'));
-await B.page.fill('#gMsg', 'Salut Astra'); await B.page.tap('#gForm button'); await B.page.waitForTimeout(1200);
+await B.page.tap('[data-tab="chat"]'); await B.page.fill('#gMsg', 'Salut Astra'); await B.page.tap('#gForm button'); await B.page.waitForTimeout(1200);
 log('A chat (live):', await A.page.textContent('#gChat'));
 await B.page.screenshot({ path: '/tmp/shots/on-guild-B.png' });
+// Rangs : A (Étoile polaire) nomme B Astre et écrit une devise ; B voit les rangs
+log('roles:', JSON.stringify(db.profiles.filter(p => p.guild_id).map(p => [p.name, p.guild_role])));
+await A.page.click('#sGuild [data-close]'); await A.page.click('#bGuild'); await A.page.waitForTimeout(1000);
+log('A rank line:', await A.page.textContent('.myrank'));
+await A.page.click('[data-tab="members"]'); await A.page.click('.gmem [data-more]'); await A.page.click('[data-act^="up:"]'); await A.page.waitForTimeout(1000);
+await A.page.click('#bGEdit'); await A.page.fill('#gMotto', 'Ensemble, on rallume la nuit'); await A.page.click('.gedit [data-col]:nth-child(4)'); await A.page.click('#bGInfo'); await A.page.waitForTimeout(1000);
+log('after promote:', JSON.stringify(db.profiles.filter(p => p.guild_id).map(p => [p.name, p.guild_role])), '| guild:', JSON.stringify(db.guilds.map(g => [g.name, g.motto, g.color])));
+await A.page.click('[data-tab="members"]'); await A.page.waitForTimeout(200);
+await A.page.screenshot({ path: '/tmp/shots/on-guild-members-A.png' });
+await B.page.tap('#sGuild [data-close]'); await B.page.tap('#bGuild'); await B.page.waitForTimeout(1000);
+log('B rank line:', await B.page.textContent('.myrank'), '| B motto:', await B.page.textContent('.motto'), '| B chat:', await B.page.textContent('#gChat'));
+await B.page.tap('[data-tab="members"]'); log('B action buttons on A:', await B.page.locator('[data-more]').count());
+await B.page.tap('[data-tab="event"]');
+await B.page.screenshot({ path: '/tmp/shots/on-guild-B2.png' });
 // Événement : B joue une partie Infini, ses étoiles comptent pour Orion
 await B.page.tap('#sGuild [data-close]'); await B.page.waitForTimeout(200);
 await B.page.evaluate(() => window.__orbiluce.UI.start('endless'));
 const re = await playDuel(B.page, 120); await B.page.waitForTimeout(1500);
-log('B endless lit:', await B.page.evaluate(() => window.__orbiluce.G.lit), '-> guild_stats:', JSON.stringify(db.guild_stats));
+log('B endless lit:', await B.page.evaluate(() => window.__orbiluce.G.lit), '-> guild_stats:', JSON.stringify(db.guild_stats), '| B week_lit:', db.profiles.find(p => p.name === 'Bel').week_lit);
 await B.page.tap('#bMenu'); await B.page.waitForTimeout(200); await B.page.tap('#bGuild'); await B.page.waitForTimeout(1000);
+log('B top contributors:', (await B.page.textContent('[data-pane="event"] .board')).replace(/\s+/g, ' '));
+await B.page.tap('[data-tab="chat"]');
 // Filtre : A écrit un gros mot, B le voit masqué ; B masque A
-await A.page.fill('#gMsg', 'quelle merde ce trou noir'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(1000);
+await A.page.click('[data-tab="chat"]'); await A.page.fill('#gMsg', 'quelle merde ce trou noir'); await A.page.press('#gMsg', 'Enter'); await A.page.waitForTimeout(1000);
 log('B sees:', await B.page.textContent('#gChat'));
 await B.page.tap('#gChat p >> nth=0'); await B.page.tap('#gChat p >> nth=0'); await B.page.waitForTimeout(400);
 log('B after mute:', await B.page.textContent('#gChat'));

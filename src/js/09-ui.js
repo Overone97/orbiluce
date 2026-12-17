@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const touchUI = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
-const orbBg = s => s.rainbow ? 'conic-gradient(#ff6b9d,#ffd36b,#7dffb0,#6bc8ff,#c58bff,#ff6b9d)' : `radial-gradient(circle at 40% 35%,#fff,${s.c} 45%,${s.c2})`;
+const orbBg = s => s.pal ? `radial-gradient(circle at 40% 35%,#fff 8%,transparent 46%),conic-gradient(${[...s.pal, s.pal[0]].join(',')})` : s.rainbow ? 'conic-gradient(#ff6b9d,#ffd36b,#7dffb0,#6bc8ff,#c58bff,#ff6b9d)' : `radial-gradient(circle at 40% 35%,#fff,${s.c} 45%,${s.c2})`;
 const starsHtml = (n, max = 3) => Array.from({ length: max }, (_, i) => `<i class="st${i < n ? ' on' : ''}"></i>`).join('');
 
 // Classement : local par défaut. Board.remote peut être branché sur un stockage partagé.
@@ -441,7 +441,7 @@ const UI = {
     $('shSkins').innerHTML = SKINS.map(s => {
       const own = d.owned[s.id], eq = d.skin === s.id, lock = !own && Shop.lockText(s);
       const lbl = eq ? 'Équipé' : own ? 'Équiper' : lock ? lock : `<i class="gem"></i>${s.price}`;
-      return `<button class="skin${eq ? ' eq' : ''}${lock ? ' lock' : ''}${!own && !lock && d.dust < s.price ? ' poor' : ''}" data-skin="${s.id}"><span class="orb" style="background:${orbBg(s)}"></span><b>${esc(s.name)}</b><span class="pr">${lbl}</span></button>`;
+      return `<button class="skin${eq ? ' eq' : ''}${lock ? ' lock' : ''}${!own && !lock && d.dust < s.price ? ' poor' : ''}" data-skin="${s.id}"><span class="orb" style="background:${orbBg(s)}"></span>${s.fest ? '<em class="fest">Fête</em>' : ''}<b>${esc(s.name)}</b><span class="pr">${lbl}</span></button>`;
     }).join('');
     $('shUps').innerHTML = UPGRADES.map(u => {
       const lv = d.up[u.id] || 0, pr = Shop.upPrice(u);

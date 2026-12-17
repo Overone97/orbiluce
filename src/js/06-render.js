@@ -142,7 +142,7 @@ class Renderer {
       c.beginPath(); c.arc(s.x, s.y, s.g, 0, TAU); c.stroke(); c.setLineDash([]);
       // Cible du Parfait : viser à l'intérieur de ce petit cercle
       c.strokeStyle = rgba(acc, 0.22); c.lineWidth = 1.2;
-      c.beginPath(); c.arc(s.x, s.y, s.r + 9, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(s.x, s.y, s.r + perfectPad(), 0, TAU); c.stroke();
       // Corps éteint
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = gold ? 0.55 + 0.25 * Math.sin(t * 4 + s.ph) : 0.22;
@@ -322,9 +322,36 @@ class Renderer {
     c.globalAlpha = 1;
   }
 
+  // Traînées des skins de la Fête des Lueurs (dessin léger, sans particules en plus)
+  skinTrail(c, sk, tr, t) {
+    c.globalCompositeOperation = 'source-over';
+    for (let i = 3; i < tr.length; i += 3) {
+      const k = i / tr.length, q = tr[i], o = tr[i - 3], ph = i * 1.7 + t * 3;
+      // Décalage de part et d'autre de la traînée : les ornements s'en détachent
+      const dx = q.x - o.x, dy = q.y - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const off = Math.sin(ph) * (4 + (1 - k) * 9), x = q.x + nx * off, y = q.y + ny * off;
+      c.globalAlpha = 0.25 + k * 0.75;
+      if (sk.fx === 'snow') {
+        const r = 2.5 + k * 3, a = ph * 0.4; c.strokeStyle = '#f2fbff'; c.lineWidth = 1.3;
+        c.beginPath();
+        for (let j = 0; j < 3; j++) { const an = a + j * Math.PI / 3; c.moveTo(x - Math.cos(an) * r, y - Math.sin(an) * r); c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); }
+        c.stroke();
+      } else if (sk.fx === 'confetti') {
+        c.fillStyle = sk.pal[(i / 3) % sk.pal.length]; c.save(); c.translate(x, y); c.rotate(ph); c.fillRect(-3, -1.6, 6, 3.2); c.restore();
+      } else if (sk.fx === 'ember') {
+        c.fillStyle = (i / 3) % 2 ? '#ffc46b' : '#ff5a3d'; c.beginPath(); c.arc(x, y - (1 - k) * 14, 1.6 + k * 1.8, 0, TAU); c.fill();
+      } else if (sk.fx === 'spark') {
+        const r = 1.6 + k * 2.6; c.fillStyle = ['#fffbe0', '#ffd84d', '#ff8a5e'][(i / 3) % 3];
+        c.beginPath(); c.moveTo(x, y - r * 2); c.lineTo(x + r * 0.55, y); c.lineTo(x, y + r * 2); c.lineTo(x - r * 0.55, y); c.closePath();
+        c.moveTo(x - r * 2, y); c.lineTo(x, y + r * 0.55); c.lineTo(x + r * 2, y); c.lineTo(x, y - r * 0.55); c.fill();
+      }
+    }
+    c.globalCompositeOperation = 'lighter';
+  }
+
   drawLuce(c, g) {
     const p = g.p, sk = skinOf(Save.d.skin), t = g.t;
-    const col = i => sk.rainbow ? `hsl(${(t * 120 + i * 14) % 360},100%,72%)` : sk.c2;
+    const col = i => sk.rainbow ? `hsl(${(t * 120 + i * 14) % 360},100%,72%)` : sk.pal ? sk.pal[Math.floor(i / 3 + t * 5) % sk.pal.length] : sk.c2;
     // Traînée
     c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     const tr = p.trail;
@@ -333,6 +360,7 @@ class Renderer {
       c.globalAlpha = k * 0.8; c.strokeStyle = col(i); c.lineWidth = 1 + k * 8;
       c.beginPath(); c.moveTo(tr[i - 1].x, tr[i - 1].y); c.lineTo(tr[i].x, tr[i].y); c.stroke();
     }
+    if (sk.fx) this.skinTrail(c, sk, tr, t);
     c.globalAlpha = 0.9;
     const gr = 34;
     c.drawImage(Glow.get(sk.rainbow ? '#ffb0ff' : sk.c), p.x - gr, p.y - gr, gr * 2, gr * 2);

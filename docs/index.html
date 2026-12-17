@@ -277,6 +277,25 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
 .row.two .btn{position:relative}.row.two .dot{position:absolute;top:10px;right:12px;margin:0}
 .row.four{display:grid;grid-template-columns:1fr 1fr 1fr auto;width:100%;gap:8px}.row.four .btn{padding:10px 6px;font-size:15.5px;min-width:0}.row.four .btn.ico{width:48px;padding:0}.row.four .dot{position:absolute;top:8px;right:8px;margin:0}.row.four .btn{position:relative}
 @media (max-width:380px){.card header{flex-wrap:wrap;row-gap:6px}.card header h2{flex:1 0 calc(100% - 64px);font-size:25px}.card header .wallet{order:3;flex:0 0 auto;font-size:16px;padding:4px 12px}}
+/* Constellations : rangs, onglets, actions */
+.ghelp p{margin:0 0 6px;font-size:14.5px;line-height:1.4;text-align:left}
+.roles{list-style:none;margin:6px 0 4px;padding:10px 12px;background:rgba(0,0,0,.2);border-radius:12px;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.35}
+.rk.r0,.rk.r1,.rk.r2{font-style:normal;display:inline-block;width:1.2em;text-align:center;margin-right:2px}
+.rk.r1{color:#7fc4ff}.rk.r2{color:var(--amber);text-shadow:0 0 8px rgba(255,210,122,.6)}.rk.r0{color:var(--mute)}
+.ghead{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:left}
+.ghead .motto{margin:0 0 4px;font-style:italic;font-size:15px}.ghead .myrank{margin:0 0 4px;font-size:14px}
+.ghead .gedit{margin:6px 0}
+.tabs{display:flex;gap:4px;background:rgba(0,0,0,.22);border-radius:99px;padding:4px;margin:4px 0 8px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:99px;background:none;color:var(--mute);font:600 14.5px Fredoka,sans-serif;cursor:pointer}
+.tabs button[aria-selected="true"]{background:rgba(255,210,122,.18);color:var(--amber)}
+.board .nm small,.glist .nm small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmem li{flex-wrap:wrap}.gmem .more{min-width:40px;padding:0}
+.gact{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+.btn.danger{color:#ff9aa8}.btn.arm{background:rgba(255,120,140,.18)}
+h3 .rk{margin-right:4px}
+.chat p .rk{margin-right:3px}
+.skin{position:relative}.skin .fest{position:absolute;top:6px;right:6px;font:600 10.5px Fredoka,sans-serif;font-style:normal;color:#1a1030;background:linear-gradient(90deg,#ff8fb8,#ffd84d);border-radius:99px;padding:1px 6px}
+.nm .you{font-style:normal;font-size:12.5px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -491,7 +510,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid #fff;outline-offset
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v0.9 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v1.0 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -581,6 +600,12 @@ const SKINS = [
   { id: 'cosmos',   name: 'Cosmos',   c: '#d9ccff', c2: '#3a1fa8', price: 900 },
   { id: 'couronne', name: 'Couronne', c: '#fff3b0', c2: '#ffb300', tier: 3 },
   { id: 'sceau',    name: 'Nox',      c: '#d8ccff', c2: '#4b2bbf', adv: 1 },   // l'étoile de l'Abysse, rallumée
+  // Fête des Lueurs : la nuit où le Chœur chantait encore, chaque étoile se parait
+  { id: 'lanterne', name: 'Lanterne', c: '#ffe0a8', c2: '#ff4a3d', price: 280, fest: 1, fx: 'ember' },
+  { id: 'flocon',   name: 'Flocon',   c: '#ffffff', c2: '#8fd3ff', price: 340, fest: 1, fx: 'snow' },
+  { id: 'guirlande', name: 'Guirlande', c: '#fff6d0', c2: '#ff3d5a', price: 520, fest: 1, pal: ['#ff4d6a', '#4dffa0', '#ffd84d', '#4dbaff'] },
+  { id: 'confettis', name: 'Confettis', c: '#fff0fa', c2: '#ff5ec8', price: 600, fest: 1, fx: 'confetti', pal: ['#ff5ec8', '#ffd84d', '#5ee0ff', '#9dff6b', '#b98bff'] },
+  { id: 'artifice', name: 'Feu d\'artifice', c: '#fff4c2', c2: '#ffb300', price: 750, fest: 1, fw: 1, fx: 'spark' },
 ];
 
 // Améliorations : modestes, plafonnées, jamais payantes en argent réel.
@@ -588,14 +613,18 @@ const UPGRADES = [
   { id: 'magnet', name: 'Aimant',       desc: "Attire la poussière d'étoile de plus loin.", prices: [40, 100, 200] },
   { id: 'breath', name: 'Souffle',      desc: 'Les étoiles brûlent 12 % plus longtemps.',  prices: [60, 140, 260] },
   { id: 'revive', name: 'Second éclat', desc: 'Une seconde chance par partie.',             prices: [300] },
+  { id: 'halo',    name: 'Halo',        desc: 'Le cercle du Parfait s\'élargit un peu.',   prices: [120, 300] },
+  { id: 'harvest', name: 'Moisson',     desc: '+10 % de poussières à la fin de chaque partie.', prices: [150, 350, 600] },
+  { id: 'elan',    name: 'Élan',        desc: 'Une fois par partie, une capture imparfaite garde votre combo.', prices: [400] },
 ];
 const MAGNET_R = [18, 42, 66, 92];
+const perfectPad = () => 9 + 2 * (Save.d.up.halo || 0);
 
 const Save = (() => {
   const KEY = 'orbiluce.save.v1';
   const def = () => ({
     v: 1, best: 0, dust: 0, totalDust: 0, plays: 0, skin: 'braise', owned: { braise: 1 },
-    up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
+    up: { magnet: 0, breath: 0, revive: 0, halo: 0, harvest: 0, elan: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
     online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
@@ -1319,7 +1348,7 @@ class Renderer {
       c.beginPath(); c.arc(s.x, s.y, s.g, 0, TAU); c.stroke(); c.setLineDash([]);
       // Cible du Parfait : viser à l'intérieur de ce petit cercle
       c.strokeStyle = rgba(acc, 0.22); c.lineWidth = 1.2;
-      c.beginPath(); c.arc(s.x, s.y, s.r + 9, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(s.x, s.y, s.r + perfectPad(), 0, TAU); c.stroke();
       // Corps éteint
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = gold ? 0.55 + 0.25 * Math.sin(t * 4 + s.ph) : 0.22;
@@ -1499,9 +1528,36 @@ class Renderer {
     c.globalAlpha = 1;
   }
 
+  // Traînées des skins de la Fête des Lueurs (dessin léger, sans particules en plus)
+  skinTrail(c, sk, tr, t) {
+    c.globalCompositeOperation = 'source-over';
+    for (let i = 3; i < tr.length; i += 3) {
+      const k = i / tr.length, q = tr[i], o = tr[i - 3], ph = i * 1.7 + t * 3;
+      // Décalage de part et d'autre de la traînée : les ornements s'en détachent
+      const dx = q.x - o.x, dy = q.y - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const off = Math.sin(ph) * (4 + (1 - k) * 9), x = q.x + nx * off, y = q.y + ny * off;
+      c.globalAlpha = 0.25 + k * 0.75;
+      if (sk.fx === 'snow') {
+        const r = 2.5 + k * 3, a = ph * 0.4; c.strokeStyle = '#f2fbff'; c.lineWidth = 1.3;
+        c.beginPath();
+        for (let j = 0; j < 3; j++) { const an = a + j * Math.PI / 3; c.moveTo(x - Math.cos(an) * r, y - Math.sin(an) * r); c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); }
+        c.stroke();
+      } else if (sk.fx === 'confetti') {
+        c.fillStyle = sk.pal[(i / 3) % sk.pal.length]; c.save(); c.translate(x, y); c.rotate(ph); c.fillRect(-3, -1.6, 6, 3.2); c.restore();
+      } else if (sk.fx === 'ember') {
+        c.fillStyle = (i / 3) % 2 ? '#ffc46b' : '#ff5a3d'; c.beginPath(); c.arc(x, y - (1 - k) * 14, 1.6 + k * 1.8, 0, TAU); c.fill();
+      } else if (sk.fx === 'spark') {
+        const r = 1.6 + k * 2.6; c.fillStyle = ['#fffbe0', '#ffd84d', '#ff8a5e'][(i / 3) % 3];
+        c.beginPath(); c.moveTo(x, y - r * 2); c.lineTo(x + r * 0.55, y); c.lineTo(x, y + r * 2); c.lineTo(x - r * 0.55, y); c.closePath();
+        c.moveTo(x - r * 2, y); c.lineTo(x, y + r * 0.55); c.lineTo(x + r * 2, y); c.lineTo(x, y - r * 0.55); c.fill();
+      }
+    }
+    c.globalCompositeOperation = 'lighter';
+  }
+
   drawLuce(c, g) {
     const p = g.p, sk = skinOf(Save.d.skin), t = g.t;
-    const col = i => sk.rainbow ? `hsl(${(t * 120 + i * 14) % 360},100%,72%)` : sk.c2;
+    const col = i => sk.rainbow ? `hsl(${(t * 120 + i * 14) % 360},100%,72%)` : sk.pal ? sk.pal[Math.floor(i / 3 + t * 5) % sk.pal.length] : sk.c2;
     // Traînée
     c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     const tr = p.trail;
@@ -1510,6 +1566,7 @@ class Renderer {
       c.globalAlpha = k * 0.8; c.strokeStyle = col(i); c.lineWidth = 1 + k * 8;
       c.beginPath(); c.moveTo(tr[i - 1].x, tr[i - 1].y); c.lineTo(tr[i].x, tr[i].y); c.stroke();
     }
+    if (sk.fx) this.skinTrail(c, sk, tr, t);
     c.globalAlpha = 0.9;
     const gr = 34;
     c.drawImage(Glow.get(sk.rainbow ? '#ffb0ff' : sk.c), p.x - gr, p.y - gr, gr * 2, gr * 2);
@@ -1559,7 +1616,7 @@ class Game {
     this.placeOnOrbit();
     this.camY = h.y - VIEW.h * 0.5;
     this.lastLit = h; this.hitstop = 0; this.shake = 0; this.flash = 0; this.overT = 0;
-    this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0;
+    this.reviveLeft = Save.d.up.revive > 0 ? 1 : 0; this.elanLeft = Save.d.up.elan > 0 ? 1 : 0;
     this.liveDone = new Set();
     Sfx.intensity = Math.min(this.zone, 3); Sfx.theme = this.zone;
   }
@@ -1705,9 +1762,10 @@ class Game {
     s.pop = 1;
     if (s.lit) { Sfx.relight(); return; }
     s.lit = true; this.lit++; this.captures++;
-    const perfect = b < s.r + 9;
+    const perfect = b < s.r + perfectPad();
     const prevCombo = this.combo;
     if (perfect) { this.combo = Math.min(this.combo + 1, 12); this.streak++; this.perfects++; }
+    else if (this.elanLeft > 0 && this.combo > 1) { this.elanLeft--; this.streak = 0; this.fx.pop(s.x, s.y + s.r + 30, 'Élan : combo gardé', '#9fe6ff', 16); }
     else { this.combo = 1; this.streak = 0; }
     this.maxCombo = Math.max(this.maxCombo, this.combo); this.bestStreak = Math.max(this.bestStreak, this.streak);
     const mult = (s.type === 'tiny' ? 2 : 1) * (s.type === 'gold' ? 3 : 1) * (s.type === 'goal' ? 5 : 1), pts = 10 * this.combo * mult;
@@ -1717,6 +1775,8 @@ class Game {
     if (s.type === 'gold') { this.gold++; this.addDust(10); this.fx.pop(s.x, s.y + s.r + 26, '+10 poussières', '#ffe9a8', 16); }
     this.fx.ring(s.x, s.y, acc, s.r, s.g + 30, 0.6, 4);
     this.fx.burst(s.x, s.y, acc, perfect ? 30 : 16, perfect ? 260 : 170, 0.7, 3);
+    const skn = skinOf(Save.d.skin);
+    if (skn.fw) for (const [i, fc] of ['#ff5e8a', '#ffd84d', '#5ee0ff'].entries()) this.fx.burst(s.x + (i - 1) * 18, s.y - s.r - 10 - i * 6, fc, perfect ? 16 : 9, perfect ? 230 : 160, 0.9, 2.6);
     if (perfect) {
       this.fx.ring(s.x, s.y, '#ffffff', s.r, s.g + 70, 0.8, 2);
       this.fx.pop(s.x, s.y - s.r - 26, this.combo > 1 ? `Parfait ×${this.combo}` : 'Parfait', '#ffffff', 22 + Math.min(this.combo, 8));
@@ -1812,6 +1872,8 @@ class Game {
       dust: this.runDust, zone: this.zone, rewards: [], fall: won ? '' : fallLine(this.cause) };
     const before = levelInfo(d.xp);
     let xp = this.lit + this.perfects;
+    const harvest = Math.round(this.runDust * 0.1 * (d.up.harvest || 0));
+    if (harvest > 0) { d.dust += harvest; r.rewards.push({ text: 'Moisson', reward: harvest }); }
     d.plays++; d.dust += this.runDust; d.totalDust += this.runDust; d.lit += this.lit; d.perfects += this.perfects;
 
     if (this.mode === 'endless') { r.newBest = this.score > d.best; if (r.newBest) d.best = this.score; r.best = d.best; }
@@ -1985,7 +2047,7 @@ const Shop = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const touchUI = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
-const orbBg = s => s.rainbow ? 'conic-gradient(#ff6b9d,#ffd36b,#7dffb0,#6bc8ff,#c58bff,#ff6b9d)' : `radial-gradient(circle at 40% 35%,#fff,${s.c} 45%,${s.c2})`;
+const orbBg = s => s.pal ? `radial-gradient(circle at 40% 35%,#fff 8%,transparent 46%),conic-gradient(${[...s.pal, s.pal[0]].join(',')})` : s.rainbow ? 'conic-gradient(#ff6b9d,#ffd36b,#7dffb0,#6bc8ff,#c58bff,#ff6b9d)' : `radial-gradient(circle at 40% 35%,#fff,${s.c} 45%,${s.c2})`;
 const starsHtml = (n, max = 3) => Array.from({ length: max }, (_, i) => `<i class="st${i < n ? ' on' : ''}"></i>`).join('');
 
 // Classement : local par défaut. Board.remote peut être branché sur un stockage partagé.
@@ -2423,7 +2485,7 @@ const UI = {
     $('shSkins').innerHTML = SKINS.map(s => {
       const own = d.owned[s.id], eq = d.skin === s.id, lock = !own && Shop.lockText(s);
       const lbl = eq ? 'Équipé' : own ? 'Équiper' : lock ? lock : `<i class="gem"></i>${s.price}`;
-      return `<button class="skin${eq ? ' eq' : ''}${lock ? ' lock' : ''}${!own && !lock && d.dust < s.price ? ' poor' : ''}" data-skin="${s.id}"><span class="orb" style="background:${orbBg(s)}"></span><b>${esc(s.name)}</b><span class="pr">${lbl}</span></button>`;
+      return `<button class="skin${eq ? ' eq' : ''}${lock ? ' lock' : ''}${!own && !lock && d.dust < s.price ? ' poor' : ''}" data-skin="${s.id}"><span class="orb" style="background:${orbBg(s)}"></span>${s.fest ? '<em class="fest">Fête</em>' : ''}<b>${esc(s.name)}</b><span class="pr">${lbl}</span></button>`;
     }).join('');
     $('shUps').innerHTML = UPGRADES.map(u => {
       const lv = d.up[u.id] || 0, pr = Shop.upPrice(u);
@@ -2475,6 +2537,12 @@ const GUILD_TIERS = [
 const BAD_WORDS = /\b(connard\w*|connasse\w*|pute\w*|salop\w*|encul\w*|merde\w*|fdp|ntm|nique\w*|batard\w*|bâtard\w*|fuck\w*|shit\w*|bitch\w*|nazi\w*)\b/gi;
 const clean = t => String(t).replace(BAD_WORDS, m => m[0] + '*'.repeat(m.length - 1));
 const GUILD_COLORS = ['#ffd27a', '#ff8fb8', '#8dffd8', '#7fc4ff', '#c59bff', '#ff9f6b'];
+const GUILD_MAX = 30;
+const GUILD_ROLES = [
+  { n: 'Étoile', ic: '✧', d: ': membre. Joue, discute et fait grandir l\'événement de la semaine.' },
+  { n: 'Astre', ic: '✦', d: ': meneur (5 au plus). Accueille, modifie la devise et peut exclure une Étoile pour 24 h.' },
+  { n: 'Étoile polaire', ic: '★', d: ': cheffe, une seule. Nomme les Astres, change la couleur et peut transmettre son rôle. Si elle part, l\'Astre le plus avancé prend le relais.' },
+];
 
 const Online = {
   sb: null, user: null, cfg: null, profile: null,
@@ -2712,6 +2780,7 @@ const Online = {
   },
 
   // Constellations
+  // Rangs : 2 Étoile polaire (cheffe), 1 Astre (meneur), 0 Étoile (membre). Les droits sont vérifiés côté serveur.
   async openGuild() {
     if (Save.d.online !== 1 && this.state === 'off') { if (UI.askOnline(() => this.waitOn(() => this.openGuild()))) return; }
     $('sGuild').hidden = false;
@@ -2721,21 +2790,28 @@ const Online = {
     box.innerHTML = '<p class="fine">Chargement…</p>';
     const pr = await this.sb.from('profiles').select('*').eq('id', this.uid()).maybeSingle();
     this.profile = pr.data || this.profile;
+    this.gv2 = !!(this.profile && 'guild_role' in this.profile);
     const gid = this.profile && this.profile.guild_id;
     if (gid) return this.renderGuild(gid);
     this.renderGuildList();
   },
   async renderGuildList() {
     const box = $('guBody'), wk = weekKey();
-    const [gs, st] = await Promise.all([
-      this.sb.from('guilds').select('id,name,color').order('created_at', { ascending: false }).limit(30),
+    const [gs, st, mb] = await Promise.all([
+      this.sb.from('guilds').select('*').order('created_at', { ascending: false }).limit(30),
       this.sb.from('guild_stats').select('guild_id,lit').eq('week', wk),
+      this.sb.from('profiles').select('guild_id').not('guild_id', 'is', null).limit(1000),
     ]);
-    const lit = {}; for (const x of st.data || []) lit[x.guild_id] = x.lit;
+    const lit = {}, cnt = {};
+    for (const x of st.data || []) lit[x.guild_id] = x.lit;
+    for (const x of mb.data || []) cnt[x.guild_id] = (cnt[x.guild_id] || 0) + 1;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
-    box.innerHTML = `<p class="fine">Rejoignez une Constellation : chaque étoile que vous rallumez compte pour l'événement de la semaine, et vous discutez en direct avec vos coéquipiers.</p>`
-      + `<h3>Constellations de la semaine</h3><ol class="board">${list.map(g => `<li><span class="gdot" style="background:${esc(g.color)}"></span><span class="nm">${esc(clean(g.name))}</span><span class="fine">${lit[g.id] || 0} ★</span><button class="btn ghost small" data-join="${g.id}">Rejoindre</button></li>`).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
-      + `<h3>Fonder une Constellation</h3><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
+    box.innerHTML = `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
+      + `<h3>Constellations de la semaine</h3><ol class="board glist">${list.map(g => {
+        const n = cnt[g.id] || 0, full = n >= GUILD_MAX;
+        return `<li><span class="gdot" style="background:${esc(g.color)};color:${esc(g.color)}"></span><span class="nm"><b>${esc(clean(g.name))}</b>${g.motto ? `<small>« ${esc(clean(g.motto))} »</small>` : ''}<small>${n}/${GUILD_MAX} membres · ${lit[g.id] || 0} ★ cette semaine</small></span><button class="btn ghost small" data-join="${g.id}" ${full ? 'disabled' : ''}>${full ? 'Complète' : 'Rejoindre'}</button></li>`;
+      }).join('') || '<li class="fine">Aucune Constellation. Fondez la première !</li>'}</ol>`
+      + `<h3>Fonder une Constellation</h3><p class="fine">Vous en deviendrez l'Étoile polaire.</p><div class="pf gnew"><input id="gName" maxlength="20" placeholder="Nom (3 à 20 lettres)" autocomplete="off" spellcheck="false"></div>`
       + `<div class="swatches">${GUILD_COLORS.map((c, i) => `<button class="sw${i ? '' : ' on'}" data-col="${c}" style="background:${c}" aria-label="Couleur ${i + 1}"></button>`).join('')}</div>`
       + `<button class="btn primary" id="bGCreate">Fonder</button><p class="fine" id="gErr"></p>`;
     let col = GUILD_COLORS[0];
@@ -2743,51 +2819,122 @@ const Online = {
       e.stopPropagation(); col = b.dataset.col; box.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
     }));
     box.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.joinGuild(b.dataset.join); }));
+    this.bindHelp(box);
     const inp = $('gName'); inp.addEventListener('keydown', e => e.stopPropagation());
     $('bGCreate').addEventListener('click', async e => {
       e.stopPropagation();
       const name = inp.value.replace(/[<>]/g, '').trim();
       if (name.length < 3) { $('gErr').textContent = 'Le nom doit faire au moins 3 lettres.'; return; }
-      const { data, error } = await this.sb.from('guilds').insert({ name, color: col, created_by: this.uid() }).select('id').single();
-      if (error) { $('gErr').textContent = /duplicate|unique/i.test(error.message) ? 'Ce nom est déjà pris.' : 'Création impossible pour le moment.'; return; }
-      Sfx.buy(); this.joinGuild(data.id);
+      let id = null, error = null;
+      if (this.gv2) ({ data: id, error } = await this.sb.rpc('create_guild', { n: name, c: col }));
+      else { const r = await this.sb.from('guilds').insert({ name, color: col, created_by: this.uid() }).select('id').single(); error = r.error; id = r.data && r.data.id; }
+      if (error || !id) { $('gErr').textContent = error && /duplicate|unique/i.test(error.message) ? 'Ce nom est déjà pris.' : 'Création impossible pour le moment.'; return; }
+      Sfx.buy();
+      if (this.gv2) { this.setMyGuild(id, 2); this.renderGuild(id); } else this.joinGuild(id);
     });
   },
+  rolesHelp() {
+    return `<button class="linkb" data-help>Qui fait quoi ?</button><ul class="roles" hidden>${[2, 1, 0].map(r => `<li><i class="rk r${r}">${GUILD_ROLES[r].ic}</i><b>${GUILD_ROLES[r].n}</b> ${GUILD_ROLES[r].d}</li>`).join('')}</ul>`;
+  },
+  bindHelp(box) {
+    const b = box.querySelector('[data-help]');
+    if (b) b.addEventListener('click', e => { e.stopPropagation(); const u = b.nextElementSibling; u.hidden = !u.hidden; b.textContent = u.hidden ? 'Qui fait quoi ?' : 'Masquer les rangs'; });
+  },
+  setMyGuild(gid, role = 0) {
+    if (!this.profile) this.profile = {};
+    this.profile.guild_id = gid; this.profile.guild_role = role;
+  },
   async joinGuild(gid) {
-    await this.sb.from('profiles').update({ guild_id: gid }).eq('id', this.uid());
-    if (this.profile) this.profile.guild_id = gid; else this.profile = { guild_id: gid };
+    if (this.gv2) {
+      const { data, error } = await this.sb.rpc('join_guild', { g: gid });
+      if (error || data !== 'ok') {
+        UI.toast(data === 'kicked' ? 'Vous avez été exclu de cette Constellation (24 h).' : data === 'full' ? 'Cette Constellation est complète.' : data === 'gone' ? "Cette Constellation s'est éteinte." : 'Impossible de rejoindre pour le moment.');
+        return this.renderGuildList();
+      }
+    } else await this.sb.from('profiles').update({ guild_id: gid }).eq('id', this.uid());
+    this.setMyGuild(gid, 0);
     this.renderGuild(gid);
   },
   async leaveGuild() {
-    await this.sb.from('profiles').update({ guild_id: null }).eq('id', this.uid());
-    if (this.profile) this.profile.guild_id = null;
+    if (this.gv2) await this.sb.rpc('leave_guild');
+    else await this.sb.from('profiles').update({ guild_id: null }).eq('id', this.uid());
+    this.setMyGuild(null, 0);
     this.unsub(); this.renderGuildList();
   },
   async renderGuild(gid) {
-    const box = $('guBody'), wk = weekKey(), d = Save.d;
+    const box = $('guBody'), wk = weekKey(), d = Save.d, me = this.uid();
     const [g, st, mem, msgs] = await Promise.all([
-      this.sb.from('guilds').select('id,name,color').eq('id', gid).maybeSingle(),
+      this.sb.from('guilds').select('*').eq('id', gid).maybeSingle(),
       this.sb.from('guild_stats').select('lit').eq('guild_id', gid).eq('week', wk).maybeSingle(),
-      this.sb.from('profiles').select('id,name,level').eq('guild_id', gid).order('level', { ascending: false }).limit(30),
+      this.sb.from('profiles').select('*').eq('guild_id', gid).limit(GUILD_MAX + 5),
       this.sb.from('messages').select('id,user_id,name,body,created_at').eq('guild_id', gid).order('created_at', { ascending: false }).limit(40),
     ]);
-    if (!g.data) { if (this.profile) this.profile.guild_id = null; return this.renderGuildList(); }
-    const lit = (st.data && st.data.lit) || 0;
+    if (!g.data) { this.setMyGuild(null, 0); return this.renderGuildList(); }
+    const G = g.data, lit = (st.data && st.data.lit) || 0;
+    // Rang de chacun (avant la migration du serveur : la fondatrice est l'Étoile polaire)
+    const members = (mem.data || []).map(m => Object.assign({}, m, { r: this.gv2 ? (m.guild_role | 0) : (m.id === G.created_by ? 2 : 0), w: m.week_key === wk ? (m.week_lit | 0) : 0 }));
+    members.sort((a, b) => b.r - a.r || b.w - a.w || b.level - a.level);
+    if (!members.some(m => m.id === me)) { this.setMyGuild(null, 0); UI.toast("Vous ne faites plus partie de cette Constellation."); return this.renderGuildList(); }
+    this.gRoles = {}; for (const m of members) this.gRoles[m.id] = m.r;
+    const myR = this.gRoles[me] || 0; this.setMyGuild(gid, myR);
     // Paliers de l'événement : récompense une fois par semaine et par joueur
     if (d.gw.week !== wk) d.gw = { week: wk, claimed: [] };
     let gain = 0;
     for (const t of GUILD_TIERS) if (lit >= t.lit && !d.gw.claimed.includes(t.lit)) { d.gw.claimed.push(t.lit); d.dust += t.dust; gain += t.dust; }
     if (gain) { Save.write(); Sfx.buy(); UI.toast(`Événement de Constellation : +${gain} poussières`); UI.refreshTitle(); }
     const next = GUILD_TIERS.find(t => lit < t.lit), top = next ? next.lit : GUILD_TIERS[GUILD_TIERS.length - 1].lit;
-    $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(g.data.color)}"></span>${esc(g.data.name)}`;
-    box.innerHTML = `<h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
+    const R = GUILD_ROLES[myR], tab = this.gTab || 'event';
+    $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(G.color)};color:${esc(G.color)}"></span>${esc(G.name)}`;
+    const canEdit = this.gv2 && myR >= 1;
+    box.innerHTML = `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
+      + `<p class="myrank">Votre rang : <i class="rk r${myR}">${R.ic}</i><b>${R.n}</b> · ${members.length}/${GUILD_MAX} membres</p>`
+      + (canEdit ? `<div class="gedit" hidden><div class="pf gnew"><input id="gMotto" maxlength="80" placeholder="Devise (80 caractères)" value="${esc(G.motto || '')}" autocomplete="off"></div>`
+        + (myR === 2 ? `<div class="swatches">${GUILD_COLORS.map(c => `<button class="sw${c === G.color ? ' on' : ''}" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div>` : '')
+        + `<button class="btn primary small" id="bGInfo">Enregistrer</button></div><button class="linkb" id="bGEdit">Modifier la devise${myR === 2 ? ' et la couleur' : ''}</button> · ` : '')
+      + this.rolesHelp() + `</div>`
+      + `<div class="tabs" role="tablist">${[['event', 'Événement'], ['chat', 'Discussion'], ['members', 'Membres']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>`
+      + `<div data-pane="event"${tab === 'event' ? '' : ' hidden'}><h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
       + `<div class="gtiers">${GUILD_TIERS.map(t => `<span class="${lit >= t.lit ? 'on' : ''}">${t.name} · ${t.lit} ★ · <i class="gem"></i>${t.dust}</span>`).join('')}</div>`
-      + `<h3>Discussion</h3><div class="chat" id="gChat"></div>`
+      + `<h3>Meilleurs contributeurs</h3><ol class="board">${members.filter(m => m.w > 0).sort((a, b) => b.w - a.w).slice(0, 5).map((m, i) => `<li class="${m.id === me ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(clean(m.name))}</span><b>${m.w} ★</b></li>`).join('') || '<li class="fine">Personne encore cette semaine. Lancez une partie !</li>'}</ol></div>`
+      + `<div data-pane="chat"${tab === 'chat' ? '' : ' hidden'}><div class="chat" id="gChat"></div>`
       + `<p class="fine">Restez bienveillant. Touchez deux fois le message d'un joueur pour le masquer.</p>`
-      + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form>`
-      + `<h3>Membres (${(mem.data || []).length})</h3><ol class="board">${(mem.data || []).map(m => `<li class="${m.id === this.uid() ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}</span><b>niv. ${m.level}</b></li>`).join('')}</ol>`
-      + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button>`;
+      + `<form class="chatin" id="gForm"><input id="gMsg" maxlength="200" placeholder="Écrire à la Constellation…" autocomplete="off"><button class="btn primary small">Envoyer</button></form></div>`
+      + `<div data-pane="members"${tab === 'members' ? '' : ' hidden'}>${[2, 1, 0].map(r => {
+        const L = members.filter(m => m.r === r); if (!L.length) return '';
+        return `<h3><i class="rk r${r}">${GUILD_ROLES[r].ic}</i> ${r === 0 ? 'Étoiles' : r === 1 ? 'Astres' : 'Étoile polaire'}</h3><ol class="board gmem">${L.map(m => this.memberRow(m, myR, me)).join('')}</ol>`;
+      }).join('')}<p class="fine" id="gMemMsg"></p>`
+      + `<button class="btn ghost small" id="bGLeave">Quitter la Constellation</button></div>`;
+    box.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); this.gTab = b.dataset.tab;
+      box.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+      box.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+      if (b.dataset.tab === 'chat') { const c = $('gChat'); c.scrollTop = c.scrollHeight; }
+    }));
+    this.bindHelp(box);
+    if (canEdit) {
+      let col = G.color;
+      $('bGEdit').addEventListener('click', e => { e.stopPropagation(); box.querySelector('.gedit').hidden = false; $('bGEdit').hidden = true; $('gMotto').focus(); });
+      box.querySelectorAll('.gedit [data-col]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); col = b.dataset.col; box.querySelectorAll('.gedit .sw').forEach(x => x.classList.toggle('on', x === b)); }));
+      $('gMotto').addEventListener('keydown', e => e.stopPropagation());
+      $('bGInfo').addEventListener('click', async e => {
+        e.stopPropagation();
+        const { data } = await this.sb.rpc('set_guild_info', { m: $('gMotto').value.replace(/[<>]/g, '').trim().slice(0, 80), c: col });
+        UI.toast(data === 'ok' ? 'Constellation mise à jour' : 'Modification refusée'); this.renderGuild(gid);
+      });
+    }
+    // Actions sur les membres (selon le rang)
+    box.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); const row = b.closest('li').querySelector('.gact'); row.hidden = !row.hidden;
+    }));
+    box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async e => {
+      e.stopPropagation();
+      const [act, uid] = b.dataset.act.split(':');
+      if ((act === 'kick' || act === 'lead') && !b.dataset.arm) { b.dataset.arm = 1; b.classList.add('arm'); b.textContent = act === 'kick' ? 'Confirmer l\'exclusion' : 'Confirmer la passation'; return; }
+      const r = act === 'kick' ? await this.sb.rpc('kick_member', { target: uid }) : await this.sb.rpc('set_role', { target: uid, r: { up: 1, down: 0, lead: 2 }[act] });
+      const msg = { ok: { kick: 'Membre exclu pour 24 h', up: 'Nouvel Astre nommé', down: 'Redevenu Étoile', lead: 'Vous avez transmis le rôle d\'Étoile polaire' }[act], max: '5 Astres au plus par Constellation.' }[r.data] || 'Action refusée';
+      UI.toast(msg); if (r.data === 'ok') Sfx.buy(); this.renderGuild(gid);
+    }));
     const chat = $('gChat');
     chat.innerHTML = ''; this.msgCache = [];
     d.chatSeen = new Date().toISOString(); Save.write(); this.newChat = 0; this.paintBadges();
@@ -2798,18 +2945,39 @@ const Online = {
       const body = inp.value.trim().slice(0, 200);
       if (!body || performance.now() - this.lastSend < 1500) return;
       this.lastSend = performance.now(); inp.value = '';
-      const { data, error } = await this.sb.from('messages').insert({ guild_id: gid, user_id: this.uid(), name: Save.d.name.slice(0, 16), body }).select().single();
+      const { data, error } = await this.sb.from('messages').insert({ guild_id: gid, user_id: me, name: Save.d.name.slice(0, 16), body }).select().single();
       if (error) UI.toast('Message non envoyé'); else this.addMsg(data);
     });
-    $('bGLeave').addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); this.leaveGuild(); });
+    const lv = $('bGLeave');
+    lv.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui();
+      if (!lv.dataset.arm) {
+        lv.dataset.arm = 1;
+        lv.textContent = myR === 2 && members.length > 1 ? 'Confirmer : votre rôle passera à un Astre' : members.length === 1 ? 'Confirmer : la Constellation s\'éteindra' : 'Confirmer : quitter';
+        return;
+      }
+      this.leaveGuild();
+    });
     this.sub(gid);
+  },
+  memberRow(m, myR, me) {
+    const acts = [];
+    if (this.gv2 && m.id !== me && m.r < myR) {
+      if (myR === 2 && m.r === 0) acts.push(['up', 'Nommer Astre']);
+      if (myR === 2 && m.r === 1) acts.push(['down', 'Redevenir Étoile'], ['lead', 'Transmettre Étoile polaire']);
+      acts.push(['kick', 'Exclure 24 h']);
+    }
+    return `<li class="${m.id === me ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}${m.id === me ? ' <em class="you">(vous)</em>' : ''}<small>niv. ${m.level} · ${m.w} ★ cette semaine</small></span>`
+      + (acts.length ? `<button class="btn ghost small more" data-more aria-label="Actions">⋯</button><div class="gact" hidden>${acts.map(([a, n]) => `<button class="btn ghost small${a === 'kick' ? ' danger' : ''}" data-act="${a}:${m.id}">${n}</button>`).join('')}</div>` : '')
+      + `</li>`;
   },
   addMsg(m) {
     const chat = $('gChat'); if (!chat || chat.querySelector(`[data-id="${m.id}"]`)) return;
     this.msgCache = this.msgCache || []; if (!this.msgCache.some(x => x.id === m.id)) this.msgCache = [...this.msgCache.slice(-80), m];
     const el = document.createElement('p'), mine = m.user_id === this.uid(), muted = (Save.d.muted || []).includes(m.user_id);
     el.dataset.id = m.id; el.dataset.uid = m.user_id; el.className = mine ? 'mine' : muted ? 'muted' : '';
-    el.innerHTML = muted ? `<i>Message masqué</i>` : `<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
+    const rk = (this.gRoles || {})[m.user_id] | 0;
+    el.innerHTML = muted ? `<i>Message masqué</i>` : `${rk ? `<i class="rk r${rk}" title="${GUILD_ROLES[rk].n}">${GUILD_ROLES[rk].ic}</i>` : ''}<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
     if (!mine) el.addEventListener('click', e => {
       e.stopPropagation();
       const L = Save.d.muted = Save.d.muted || [], i = L.indexOf(m.user_id);

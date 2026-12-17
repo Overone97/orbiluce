@@ -23,6 +23,12 @@ const SKINS = [
   { id: 'cosmos',   name: 'Cosmos',   c: '#d9ccff', c2: '#3a1fa8', price: 900 },
   { id: 'couronne', name: 'Couronne', c: '#fff3b0', c2: '#ffb300', tier: 3 },
   { id: 'sceau',    name: 'Nox',      c: '#d8ccff', c2: '#4b2bbf', adv: 1 },   // l'étoile de l'Abysse, rallumée
+  // Fête des Lueurs : la nuit où le Chœur chantait encore, chaque étoile se parait
+  { id: 'lanterne', name: 'Lanterne', c: '#ffe0a8', c2: '#ff4a3d', price: 280, fest: 1, fx: 'ember' },
+  { id: 'flocon',   name: 'Flocon',   c: '#ffffff', c2: '#8fd3ff', price: 340, fest: 1, fx: 'snow' },
+  { id: 'guirlande', name: 'Guirlande', c: '#fff6d0', c2: '#ff3d5a', price: 520, fest: 1, pal: ['#ff4d6a', '#4dffa0', '#ffd84d', '#4dbaff'] },
+  { id: 'confettis', name: 'Confettis', c: '#fff0fa', c2: '#ff5ec8', price: 600, fest: 1, fx: 'confetti', pal: ['#ff5ec8', '#ffd84d', '#5ee0ff', '#9dff6b', '#b98bff'] },
+  { id: 'artifice', name: 'Feu d\'artifice', c: '#fff4c2', c2: '#ffb300', price: 750, fest: 1, fw: 1, fx: 'spark' },
 ];
 
 // Améliorations : modestes, plafonnées, jamais payantes en argent réel.
@@ -30,14 +36,18 @@ const UPGRADES = [
   { id: 'magnet', name: 'Aimant',       desc: "Attire la poussière d'étoile de plus loin.", prices: [40, 100, 200] },
   { id: 'breath', name: 'Souffle',      desc: 'Les étoiles brûlent 12 % plus longtemps.',  prices: [60, 140, 260] },
   { id: 'revive', name: 'Second éclat', desc: 'Une seconde chance par partie.',             prices: [300] },
+  { id: 'halo',    name: 'Halo',        desc: 'Le cercle du Parfait s\'élargit un peu.',   prices: [120, 300] },
+  { id: 'harvest', name: 'Moisson',     desc: '+10 % de poussières à la fin de chaque partie.', prices: [150, 350, 600] },
+  { id: 'elan',    name: 'Élan',        desc: 'Une fois par partie, une capture imparfaite garde votre combo.', prices: [400] },
 ];
 const MAGNET_R = [18, 42, 66, 92];
+const perfectPad = () => 9 + 2 * (Save.d.up.halo || 0);
 
 const Save = (() => {
   const KEY = 'orbiluce.save.v1';
   const def = () => ({
     v: 1, best: 0, dust: 0, totalDust: 0, plays: 0, skin: 'braise', owned: { braise: 1 },
-    up: { magnet: 0, breath: 0, revive: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
+    up: { magnet: 0, breath: 0, revive: 0, halo: 0, harvest: 0, elan: 0 }, mt: {}, active: [], daily: { date: 0, best: 0 },
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
     online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
