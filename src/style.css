@@ -282,3 +282,23 @@ h3 .rk{margin-right:4px}
 /* Bilan : les boutons restent visibles même quand la liste des récompenses est longue */
 #sOver .ofoot{position:sticky;bottom:-22px;margin:8px -20px -22px;padding:10px 20px 16px;background:linear-gradient(180deg,rgba(28,17,60,0),rgba(28,17,60,.94) 22%);border-radius:0 0 26px 26px;display:flex;flex-direction:column;gap:10px}
 #sOver .ofoot .row{margin:0}
+/* Rangs de duel */
+.dbadge{display:inline-flex;width:22px;height:22px;flex:none;vertical-align:-5px;margin-right:4px}
+.dbadge svg{width:100%;height:100%;fill:var(--c);filter:drop-shadow(0 0 3px var(--c2)) drop-shadow(0 0 1px var(--c2))}
+.dbadge.t5 svg,.dbadge.t6 svg{filter:drop-shadow(0 0 6px var(--c2)) drop-shadow(0 0 2px var(--c))}
+.dbadge.big{width:64px;height:64px;margin:0}
+.dbadge.big.t6 svg{animation:stellar 3s linear infinite}
+@keyframes stellar{0%{filter:drop-shadow(0 0 8px #ff8f3d)}33%{filter:drop-shadow(0 0 10px #ff5ec8)}66%{filter:drop-shadow(0 0 10px #5ee0ff)}100%{filter:drop-shadow(0 0 8px #ff8f3d)}}
+.drank{display:flex;align-items:center;gap:14px;justify-content:center;margin:2px 0 10px;text-align:left}
+.drank .dname{margin:0;font-size:26px;font-weight:700;color:var(--c);text-shadow:0 0 14px var(--c2)}
+.drank p{margin:0}
+.dladder{display:flex;justify-content:space-between;margin:10px 2px 4px}
+.dladder span{opacity:.35}.dladder span.done{opacity:.75}.dladder span.on{opacity:1;transform:scale(1.35)}
+.dhelp{text-align:left;margin:6px 0 0}
+.board .dbadge{margin-right:0}
+.orank{margin:4px 0 8px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:26px}
+.orank .dup{color:#8dffd8;font-weight:700}.orank .ddown{color:#ff9aa8;font-weight:700}
+#sDuel #bDuelGo{position:sticky;bottom:-10px;box-shadow:0 -10px 24px 10px rgba(28,17,60,.9)}
+.orank.promo{animation:promo 1.2s ease-out}
+@keyframes promo{0%{transform:scale(.8);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.orank.promo,.dbadge.big.t6 svg{animation:none}}

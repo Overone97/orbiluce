@@ -217,6 +217,8 @@ const UI = {
       : duel ? (r.duel.id ? `${esc(r.duel.opp)} : ${r.duel.oppScore}` : (Online.state === 'on' ? 'Un autre joueur affrontera votre fantôme.' : 'Hors ligne : défi non envoyé.'))
       : (r.newBest || r.dailyNew) && r.score > 0 ? '<span class="nb">Nouveau record !</span>'
       : daily ? `Meilleur du jour : ${r.dailyBest}` : `Record : ${r.best}`;
+    $('oRank').hidden = !(duel && r.duel.id && Online.state === 'on');
+    if (!$('oRank').hidden) $('oRank').innerHTML = '<span class="fine">Calcul du rang…</span>';
     $('oLit').textContent = r.lit; $('oCombo').textContent = '×' + r.combo; $('oDust').textContent = '+' + r.dust;
     $('oTiers').hidden = !daily;
     if (daily) $('oTiers').innerHTML = this.tiersHtml(r.score);
@@ -286,6 +288,15 @@ const UI = {
     else if (r.mode === 'duel' && r.duel && r.duel.win) txt = `J'ai gagné mon duel sur Orbiluce avec ${r.score} points ✦ Viens m'affronter !`;
     else txt = `J'ai rallumé ${r.lit} étoiles (${r.score} points) sur Orbiluce ✦ Tu me bats ?`;
     this.shareText(txt, shareUrl(), $('bShare'));
+  },
+  // Résultat de rang renvoyé par le serveur après un duel relevé
+  duelResult(res) {
+    if (!res) return;
+    const el = $('oRank'), t = DUEL_TIERS[res.tier_after], up = res.tier_after > res.tier_before, d = res.delta;
+    if (el && !el.hidden) el.innerHTML = `${rankBadge(res.after)}<b>${t.n}</b> · ${res.after} pts ${d ? `<span class="${d > 0 ? 'dup' : 'ddown'}">${d > 0 ? '+' : ''}${d}</span>` : '<span class="fine">(rang protégé)</span>'}`;
+    if (up) { Sfx.memory(); this.toast(`Promotion : ${t.n} !`); if (el) el.classList.add('promo'); }
+    else if (el) el.classList.remove('promo');
+    this.refreshOnline();
   },
   // Partage natif (mobile) ou copie dans le presse-papiers (ordinateur)
   async shareText(text, url, btn) {

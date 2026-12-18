@@ -42,6 +42,19 @@ const UPGRADES = [
 ];
 const MAGNET_R = [18, 42, 66, 92];
 // Adresse publique du jeu (le partage depuis l'artifact pointe aussi vers elle)
+// Rangs de duel (points calculés par le serveur ; un palier atteint est protégé)
+const DUEL_TIERS = [
+  { n: 'Bronze', p: 0, c: '#f0b07a', c2: '#8a4a24' },
+  { n: 'Argent', p: 100, c: '#f4f7fc', c2: '#8592a8' },
+  { n: 'Or', p: 250, c: '#ffe57f', c2: '#d4920f' },
+  { n: 'Platine', p: 450, c: '#c9fff6', c2: '#26a897' },
+  { n: 'Diamant', p: 700, c: '#d6e6ff', c2: '#4d7bff' },
+  { n: 'Maître', p: 1000, c: '#efd6ff', c2: '#8a37ff' },
+  { n: 'Étoile stellaire', p: 1400, c: '#fffbe6', c2: '#ff8f3d' },
+];
+const duelTier = p => { let i = 0; while (i + 1 < DUEL_TIERS.length && p >= DUEL_TIERS[i + 1].p) i++; return i; };
+const STAR_PATH = 'M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z';
+const rankBadge = (p, cls = '') => { const i = duelTier(p || 0), t = DUEL_TIERS[i]; return `<span class="dbadge t${i} ${cls}" style="--c:${t.c};--c2:${t.c2}" title="${t.n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg></span>`; };
 const PUBLIC_URL = 'https://overone97.github.io/orbiluce/';
 const shareUrl = (q = '') => (/github\.io$/.test(location.hostname) ? location.origin + location.pathname : PUBLIC_URL) + q;
 const perfectPad = () => 9 + 2 * (Save.d.up.halo || 0);
@@ -54,7 +67,7 @@ const Save = (() => {
     sound: 1, music: 1, vib: 1, tut: 0, lit: 0, perfects: 0,
     name: '', xp: 0, adv: {}, dt: { date: 0, tiers: [] }, runs: { date: 0, list: [] }, named: 0,
     online: 0, gw: { week: 0, claimed: [] }, duelW: 0, duelL: 0, dseen: [], rc: '', muted: [], lore: [], jSeen: 0, streak: { last: 0, n: 0, best: 0 }, chatSeen: '',
-    vol: 1, volM: 0.8, volS: 1,
+    vol: 1, volM: 0.8, volS: 1, duelPts: null,
     calm: (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0,
   });
   let raw = null;

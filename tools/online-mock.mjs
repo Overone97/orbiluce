@@ -23,6 +23,7 @@ function filt(rows, params) {
       if (op === 'eq') return String(x) === val;
       if (op === 'is') return x === null || x === undefined;
       if (op === 'neq') return String(x) !== val;
+      if (op === 'gt') return Number(x) > Number(val);
       if (op === 'not' && val === 'is.null') return x !== null && x !== undefined;
       return true;
     });
@@ -33,7 +34,7 @@ function filt(rows, params) {
   return out;
 }
 const now = () => new Date().toISOString();
-const prof = u => { let p = db.profiles.find(x => x.id === u); if (!p) db.profiles.push(p = { id: u, name: 'Luce', level: 1 }); for (const [k, v] of Object.entries({ guild_id: null, guild_role: 0, week_lit: 0, week_key: 0, joined_at: null })) if (!(k in p)) p[k] = v; return p; };
+const prof = u => { let p = db.profiles.find(x => x.id === u); if (!p) db.profiles.push(p = { id: u, name: 'Luce', level: 1 }); for (const [k, v] of Object.entries({ guild_id: null, guild_role: 0, week_lit: 0, week_key: 0, joined_at: null, duel_pts: 0, duel_w: 0, duel_l: 0 })) if (!(k in p)) p[k] = v; return p; };
 const ensureLead = g => {
   const M = db.profiles.filter(p => p.guild_id === g);
   if (!M.length) { db.guilds = db.guilds.filter(x => x.id !== g); return; }
@@ -41,6 +42,13 @@ const ensureLead = g => {
   M.sort((a, b) => b.guild_role - a.guild_role || b.level - a.level)[0].guild_role = 2;
 };
 const kicks = [];
+const TIER_P = [0, 100, 250, 450, 700, 1000, 1400], tierOf = p => TIER_P.filter(x => p >= x).length - 1;
+const duelApply = (u, won, oppPts) => {
+  const me = prof(u), before = me.duel_pts, t = tierOf(before), ot = tierOf(oppPts || 0);
+  const delta = won ? 30 + (ot > t ? 10 : 0) : -(ot > t ? 8 : 15), after = Math.max(before + delta, TIER_P[t]);
+  me.duel_pts = after; if (won) me.duel_w++; else me.duel_l++;
+  return { before, after, delta: after - before, tier_before: t, tier_after: tierOf(after) };
+};
 const rpc = {
   leave_guild(u) { const p = prof(u), g = p.guild_id; if (!g) return null; Object.assign(p, { guild_id: null, guild_role: 0, week_lit: 0 }); ensureLead(g); return null; },
   join_guild(u, { g }) {
@@ -75,6 +83,12 @@ const rpc = {
     if (!d) return null;
     Object.assign(d, { status: 'taken', opponent: u, taken_at: now(), opponent_name: (db.profiles.find(p => p.id === u) || {}).name });
     return d;
+  },
+  finish_duel_ranked(u, { duel, score }) {
+    const d = db.duels.find(x => x.id === duel && x.opponent === u && x.status === 'taken'); if (!d) return null;
+    Object.assign(d, { o_score: score, status: 'done' });
+    const cp = prof(d.challenger).duel_pts, op = prof(u).duel_pts;
+    const me = duelApply(u, d.o_score > d.c_score, cp); duelApply(d.challenger, d.c_score >= d.o_score, op); return me;
   },
   finish_duel(u, { duel, score }) { const d = db.duels.find(x => x.id === duel && x.opponent === u && x.status === 'taken'); if (d) Object.assign(d, { o_score: score, status: 'done' }); return d || null; },
   add_guild_lit(u, { n, wk }) {
@@ -134,13 +148,13 @@ async function handle(route) {
       if (tbl === 'messages') Object.assign(r, { id: seq++, created_at: now() });
       const keys = pk[tbl];
       const ex = keys && db[tbl].find(x => keys.every(k => String(x[k]) === String(r[k])));
-      if (tbl === 'profiles') { for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at']) delete r[k]; const tg = ex || prof(r.id); Object.assign(tg, r); res.push(tg); continue; }
+      if (tbl === 'profiles') { for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at', 'duel_pts', 'duel_w', 'duel_l']) delete r[k]; const tg = ex || prof(r.id); Object.assign(tg, r); res.push(tg); continue; }
       if (ex && pref.includes('merge-duplicates')) { Object.assign(ex, r); res.push(ex); }
       else if (ex) return json({ message: 'duplicate', code: '23505' }, 409);
       else { db[tbl].push(r); res.push(r); if (tbl === 'messages') broadcast(r); }
     }
   } else if (m === 'PATCH') {
-    res = filt(db[tbl], P); const b2 = { ...body }; if (tbl === 'profiles') for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at']) delete b2[k]; for (const r of res) Object.assign(r, b2);
+    res = filt(db[tbl], P); const b2 = { ...body }; if (tbl === 'profiles') for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at', 'duel_pts', 'duel_w', 'duel_l']) delete b2[k]; for (const r of res) Object.assign(r, b2);
   }
   if (!pref.includes('return=representation') && m !== 'GET') return json(undefined, 201);
   if (single) return res.length === 1 ? json(res[0]) : json({ message: 'not single', code: 'PGRST116' }, 406);
@@ -230,6 +244,8 @@ log('B hud:', await B.page.textContent('#hProg'));
 await B.page.screenshot({ path: '/tmp/shots/on-ghost-B.png' });
 const rb = await playDuel(B.page, 400); await B.page.waitForTimeout(1500);
 log('B duel run:', rb, 'kicker:', await B.page.textContent('#oKicker'), '| best:', await B.page.textContent('#oBest'), '| duel:', db.duels[0].status, db.duels[0].c_score, db.duels[0].o_score);
+await B.page.waitForTimeout(800);
+log('B rank line:', (await B.page.textContent('#oRank')).replace(/\s+/g, ' '), '| pts A/B:', prof(db.profiles.find(p => p.name === 'Astra').id).duel_pts, prof(db.profiles.find(p => p.name === 'Bel').id).duel_pts);
 await B.page.screenshot({ path: '/tmp/shots/on-over-B.png' });
 await B.page.tap('#bMenu'); await B.page.waitForTimeout(300);
 // B rejoint Orion et voit le message ; A reçoit la réponse en direct
@@ -274,7 +290,8 @@ log('A badges: duel', await A.page.isVisible('#tDuelDot'), await A.page.textCont
 log('B streak:', await B.page.evaluate(() => JSON.stringify(window.__orbiluce.Save.d.streak)));
 // A voit le résultat de son défi
 await A.page.click('#bDuel'); await A.page.waitForTimeout(1200);
-log('A duels:', (await A.page.textContent('#duBody')).replace(/\s+/g, ' '));
+log('A duels:', (await A.page.textContent('#duBody')).replace(/\s+/g, ' ').slice(0, 300), '| A title duel text:', await A.page.textContent('#tDuel'));
+await A.page.screenshot({ path: '/tmp/shots/on-duels-rank-A.png' });
 
 // Code de récupération : A crée un code, un nouvel appareil C le restaure
 await A.page.click('#sDuel [data-close]'); await A.page.click('#bProfile'); await A.page.waitForTimeout(500);

@@ -106,6 +106,7 @@ const Online = {
     if (data && data.data && (force || (data.data.xp | 0) > (Save.d.xp | 0))) this.applySave(data.data);
     const pr = await this.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
     this.profile = pr.data || null;
+    if (this.profile && 'duel_pts' in this.profile) Save.d.duelPts = this.profile.duel_pts;
     await this.pushNow();
   },
   applySave(s) {
@@ -158,7 +159,11 @@ const Online = {
       try {
         if (g.lit > 0 && this.profile && this.profile.guild_id) await sb.rpc('add_guild_lit', { n: g.lit, wk: weekKey() });
         if (r.mode === 'duel') {
-          if (r.duel.id) await sb.rpc('finish_duel', { duel: r.duel.id, score: r.score });
+          if (r.duel.id) {
+            const res = await sb.rpc('finish_duel_ranked', { duel: r.duel.id, score: r.score });
+            if (res.error) await sb.rpc('finish_duel', { duel: r.duel.id, score: r.score });   // serveur pas encore à jour
+            else if (res.data) { Save.d.duelPts = res.data.after; if (this.profile) this.profile.duel_pts = res.data.after; UI.duelResult(res.data); }
+          }
           else if (r.score > 0 && r.ghost.length > 5) {
             await sb.from('duels').insert({ seed: g.seed, challenger: this.uid(), challenger_name: Save.d.name.slice(0, 16),
               c_score: r.score, c_ghost: r.ghost });
@@ -192,7 +197,7 @@ const Online = {
   },
   paintBadges() {
     $('tDuelDot').hidden = !this.newDuels;
-    $('tDuel').textContent = this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : 'contre un fantôme';
+    $('tDuel').textContent = this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : Save.d.duelPts !== null ? `${DUEL_TIERS[duelTier(Save.d.duelPts)].n} · ${Save.d.duelPts} pts` : 'contre un fantôme';
     $('tGuildDot').hidden = !this.newChat;
     $('tGuild').textContent = this.newChat ? 'nouveaux messages' : 'guilde et chat';
   },
@@ -225,7 +230,9 @@ const Online = {
     if (this.needOnline(box, () => this.openDuels())) return;
     box.innerHTML = `<ul class="stats"><li><b>${d.duelW}</b><span>victoires</span></li><li><b>${d.duelL}</b><span>défaites</span></li></ul><p class="fine">Chargement…</p>`;
     const uid = this.uid();
-    const [mine, taken] = await Promise.all([
+    const [me, top, mine, taken] = await Promise.all([
+      this.sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      this.sb.from('profiles').select('id,name,duel_pts').gt('duel_pts', 0).order('duel_pts', { ascending: false }).limit(10),
       this.sb.from('duels').select('id,c_score,o_score,opponent_name,status,created_at').eq('challenger', uid).order('created_at', { ascending: false }).limit(6),
       this.sb.from('duels').select('id,c_score,o_score,challenger_name,status').eq('opponent', uid).eq('status', 'done').order('taken_at', { ascending: false }).limit(6),
     ]);
@@ -243,9 +250,21 @@ const Online = {
     const sent = (mine.data || []).map(x => x.status === 'done' ? row(x.opponent_name || '?', x.c_score, x.o_score, x.c_score >= x.o_score ? 'win' : 'lose')
       : row(x.status === 'taken' ? (x.opponent_name || 'Un joueur') + ' joue…' : 'Personne encore', x.c_score, null, 'wait'));
     const got = (taken.data || []).map(x => row(x.challenger_name, x.o_score, x.c_score, x.o_score > x.c_score ? 'win' : 'lose'));
-    box.innerHTML = `<ul class="stats"><li><b>${d.duelW}</b><span>victoires</span></li><li><b>${d.duelL}</b><span>défaites</span></li></ul>`
+    const ranked = !!(me.data && 'duel_pts' in me.data);
+    if (ranked) { this.profile = Object.assign(this.profile || {}, me.data); d.duelPts = me.data.duel_pts; Save.write(); this.paintBadges(); }
+    const pts = d.duelPts || 0, ti = duelTier(pts), T = DUEL_TIERS[ti], nx = DUEL_TIERS[ti + 1];
+    const W = ranked ? me.data.duel_w : d.duelW, L = ranked ? me.data.duel_l : d.duelL;
+    box.innerHTML = (ranked ? `<div class="drank" style="--c:${T.c};--c2:${T.c2}">${rankBadge(pts, 'big')}<div><p class="dname">${T.n}</p><p class="fine">${pts} points de duel</p></div></div>`
+        + `<div class="nl"><span>${nx ? `Prochain rang : ${nx.n}` : 'Rang le plus haut atteint'}</span><span>${nx ? `${nx.p - pts} pts` : '✦'}</span></div>`
+        + `<div class="pb"><i style="width:${nx ? Math.round(clamp((pts - T.p) / (nx.p - T.p), 0, 1) * 100) : 100}%;background:linear-gradient(90deg,${T.c2},${T.c})"></i></div>`
+        + `<div class="dladder">${DUEL_TIERS.map((x, i) => `<span class="${i === ti ? 'on' : i < ti ? 'done' : ''}" title="${x.n} · ${x.p} pts">${rankBadge(x.p)}</span>`).join('')}</div>`
+        + `<button class="linkb" data-dhelp>Comment ça marche ?</button><p class="fine dhelp" hidden>Victoire : +30 points (+10 contre un rang supérieur). Défaite : -15 (-8 seulement contre un rang supérieur). Un rang atteint est protégé : vous ne redescendez jamais en dessous. Les adversaires sont choisis parmi les joueurs de niveau proche.</p>` : '')
+      + `<ul class="stats"><li><b>${W}</b><span>victoires</span></li><li><b>${L}</b><span>défaites</span></li></ul>`
+      + (ranked ? `<h3>Meilleurs duellistes</h3><ol class="board">${(top.data || []).map((x, i) => `<li class="${x.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${rankBadge(x.duel_pts)}<span class="nm">${esc(clean(x.name))}</span><b>${x.duel_pts}</b></li>`).join('') || '<li class="fine">Personne encore. Soyez le premier !</li>'}</ol>` : '')
       + `<h3>Mes défis envoyés</h3><ol class="board">${sent.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`
       + `<h3>Duels relevés</h3><ol class="board">${got.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`;
+    const hb = box.querySelector('[data-dhelp]');
+    if (hb) hb.addEventListener('click', e => { e.stopPropagation(); const p = hb.nextElementSibling; p.hidden = !p.hidden; });
   },
   async findDuel() {
     if (this.state !== 'on' || this.busy) { if (this.state !== 'on') UI.start('duel', { seed: (Math.random() * 4294967296) >>> 0, id: null }); return; }
