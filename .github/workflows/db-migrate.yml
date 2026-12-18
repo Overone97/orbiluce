@@ -17,30 +17,24 @@ jobs:
         env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
         run: |
           if [ -z "$DB" ]; then echo "::error::Secret SUPABASE_DB_URL manquant"; exit 1; fi
-          # Diagnostic sans révéler le secret : forme de l'adresse uniquement
-          python3 - <<'PY'
-          import os, urllib.parse as u
-          raw = os.environ['DB'].strip(); x = u.urlsplit(raw)
-          pw = x.password or ''
-          print('schéma:', x.scheme, '| utilisateur:', (x.username or '').replace('hxbfzvoykqtzdabgrxcf', '<ref>'), '| hôte:', x.hostname, '| port:', x.port, '| base:', x.path)
-          print('mot de passe: longueur', len(pw), '| crochets:', '[' in pw or ']' in pw, '| contient YOUR-PASSWORD:', 'YOUR-PASSWORD' in raw,
-                '| caractères spéciaux:', sorted(set(c for c in pw if not c.isalnum())), '| espaces autour:', raw != os.environ['DB'])
-          PY
+          # Nettoyage : espaces autour, crochets laissés autour du mot de passe ([motdepasse] -> motdepasse)
+          C=$(printf '%s' "$DB" | tr -d '\r\n' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g' | sed -E 's#^(postgres(ql)?://[^:/@]+):\[(.*)\]@#\1:\3@#')
+          echo "::add-mask::$C"
+          if printf '%s' "$C" | grep -q 'YOUR-PASSWORD'; then echo "::error::L'adresse contient encore YOUR-PASSWORD"; exit 1; fi
+          echo "PGURL=$C" >> "$GITHUB_ENV"
       - name: Appliquer les migrations
-        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
         run: |
           sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
-          psql "$(echo $DB | xargs)" -v ON_ERROR_STOP=1 -q -c "create table if not exists public.orbiluce_migrations (name text primary key, applied_at timestamptz not null default now()); alter table public.orbiluce_migrations enable row level security;"
+          psql "$PGURL" -v ON_ERROR_STOP=1 -q -c "create table if not exists public.orbiluce_migrations (name text primary key, applied_at timestamptz not null default now()); alter table public.orbiluce_migrations enable row level security;"
           for f in $(ls supabase/migrations/*.sql | sort); do
             n=$(basename "$f")
-            done_=$(psql "$(echo $DB | xargs)" -tA -c "select 1 from public.orbiluce_migrations where name = '$n'")
+            done_=$(psql "$PGURL" -tA -c "select 1 from public.orbiluce_migrations where name = '$n'")
             if [ "$done_" = "1" ]; then echo "déjà appliquée : $n"; continue; fi
             echo "application : $n"
-            psql "$(echo $DB | xargs)" -v ON_ERROR_STOP=1 -q -1 -f "$f"
-            psql "$(echo $DB | xargs)" -v ON_ERROR_STOP=1 -q -c "insert into public.orbiluce_migrations (name) values ('$n')"
+            psql "$PGURL" -v ON_ERROR_STOP=1 -q -1 -f "$f"
+            psql "$PGURL" -v ON_ERROR_STOP=1 -q -c "insert into public.orbiluce_migrations (name) values ('$n')"
           done
       - name: Contrôle
-        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
         run: |
-          psql "$(echo $DB | xargs)" -c "select name, applied_at from public.orbiluce_migrations order by name"
-          psql "$(echo $DB | xargs)" -c "select count(*) filter (where guild_role = 2) as etoiles_polaires, count(*) filter (where guild_id is not null) as membres from public.profiles"
+          psql "$PGURL" -c "select name, applied_at from public.orbiluce_migrations order by name"
+          psql "$PGURL" -c "select count(*) filter (where guild_role = 2) as etoiles_polaires, count(*) filter (where guild_id is not null) as membres from public.profiles"
