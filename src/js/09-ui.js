@@ -239,7 +239,7 @@ const UI = {
     $('bNext').hidden = !nx;
     $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : duel ? 'Duel suivant' : 'Rejouer';
     $('bAgain').className = nx ? 'btn ghost' : 'btn primary big';
-    $('bShare').hidden = !daily; $('bShare').textContent = 'Copier mon score';
+    $('bShare').hidden = !(r.score > 0 || r.won); $('bShare').textContent = 'Partager';
     this.last = r;
     if (daily) Board.submit(Save.d.name, r.score);
     this.show('sOver');
@@ -278,11 +278,24 @@ const UI = {
   },
   share() {
     const r = this.last; if (!r) return;
-    const got = Save.d.dt.tiers.length ? ` · palier ${TIERS[Save.d.dt.tiers.length - 1].name}` : '';
-    const txt = `Orbiluce · Défi du ${todayLabel()} : ${r.score} points, ${r.lit} étoiles rallumées${got} ✦`;
-    const done = () => { $('bShare').textContent = 'Copié !'; };
-    try { navigator.clipboard.writeText(txt).then(done, () => { $('bShare').textContent = 'Copie impossible'; }); }
-    catch (e) { $('bShare').textContent = 'Copie impossible'; }
+    let txt;
+    if (r.mode === 'daily') {
+      const got = Save.d.dt.tiers.length ? `, palier ${TIERS[Save.d.dt.tiers.length - 1].name}` : '';
+      txt = `Défi du jour sur Orbiluce : ${r.score} points${got} ✦ À toi de jouer !`;
+    } else if (r.mode === 'adv') txt = `${WORLDS[r.level.w].name}, niveau ${r.level.l + 1} sur Orbiluce${r.won ? ' : ' + '★'.repeat(r.stars || 0) + '☆'.repeat(3 - (r.stars || 0)) : ''} ✦ Tu fais mieux ?`;
+    else if (r.mode === 'duel' && r.duel && r.duel.win) txt = `J'ai gagné mon duel sur Orbiluce avec ${r.score} points ✦ Viens m'affronter !`;
+    else txt = `J'ai rallumé ${r.lit} étoiles (${r.score} points) sur Orbiluce ✦ Tu me bats ?`;
+    this.shareText(txt, shareUrl(), $('bShare'));
+  },
+  // Partage natif (mobile) ou copie dans le presse-papiers (ordinateur)
+  async shareText(text, url, btn) {
+    const lbl = btn && btn.textContent;
+    const say = t => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = lbl; }, 2200); } };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'Orbiluce', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); say('Lien copié !'); }
+    catch (e) { say('Copie impossible'); }
   },
 
   // ── Histoire : pages qui s'écrivent, touchez pour continuer

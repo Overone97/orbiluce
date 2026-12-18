@@ -8,6 +8,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Rallume le ciel, une orbite à la fois. Jeu d'arcade à une touche, gratuit, sur navigateur et mobile.">
 <meta name="theme-color" content="#1a1240">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbiluce">
+<meta property="og:title" content="Orbiluce : rallume le ciel, une orbite à la fois">
+<meta property="og:description" content="Jeu d'arcade à une touche, gratuit, sur navigateur et mobile. Aventure en 4 mondes, défi du jour, duels et guildes.">
+<meta property="og:url" content="https://overone97.github.io/orbiluce/">
+<meta property="og:image" content="https://overone97.github.io/orbiluce/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Orbiluce : une petite étincelle file d'étoile en étoile dans un ciel violet">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Orbiluce : rallume le ciel, une orbite à la fois">
+<meta name="twitter:description" content="Jeu d'arcade à une touche, gratuit, sur navigateur et mobile.">
+<meta name="twitter:image" content="https://overone97.github.io/orbiluce/og.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -78,9 +92,11 @@
     <div id="oMissions"></div>
     <div id="oXP" class="xp"></div>
     <div id="oNext" class="next"></div>
+    <div class="ofoot">
     <button id="bNext" class="btn primary big" hidden>Niveau suivant</button>
     <button id="bAgain" class="btn primary big">Rejouer</button>
-    <div class="row"><button id="bShare" class="btn ghost" hidden>Copier mon score</button><button id="bMenu" class="btn ghost">Menu</button></div>
+    <div class="row"><button id="bShare" class="btn ghost" hidden>Partager</button><button id="bMenu" class="btn ghost">Menu</button></div>
+    </div>
   </div>
 </section>
 
@@ -232,7 +248,7 @@
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v1.0 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v1.1 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 

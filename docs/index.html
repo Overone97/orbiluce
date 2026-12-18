@@ -8,6 +8,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Rallume le ciel, une orbite à la fois. Jeu d'arcade à une touche, gratuit, sur navigateur et mobile.">
 <meta name="theme-color" content="#1a1240">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbiluce">
+<meta property="og:title" content="Orbiluce : rallume le ciel, une orbite à la fois">
+<meta property="og:description" content="Jeu d'arcade à une touche, gratuit, sur navigateur et mobile. Aventure en 4 mondes, défi du jour, duels et guildes.">
+<meta property="og:url" content="https://overone97.github.io/orbiluce/">
+<meta property="og:image" content="https://overone97.github.io/orbiluce/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Orbiluce : une petite étincelle file d'étoile en étoile dans un ciel violet">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Orbiluce : rallume le ciel, une orbite à la fois">
+<meta name="twitter:description" content="Jeu d'arcade à une touche, gratuit, sur navigateur et mobile.">
+<meta name="twitter:image" content="https://overone97.github.io/orbiluce/og.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -296,6 +310,12 @@ h3 .rk{margin-right:4px}
 .chat p .rk{margin-right:3px}
 .skin{position:relative}.skin .fest{position:absolute;top:6px;right:6px;font:600 10.5px Fredoka,sans-serif;font-style:normal;color:#1a1030;background:linear-gradient(90deg,#ff8fb8,#ffd84d);border-radius:99px;padding:1px 6px}
 .nm .you{font-style:normal;font-size:12.5px;color:var(--mute)}
+.ginvite{background:linear-gradient(135deg,rgba(255,210,122,.16),rgba(255,143,184,.12));border:1.5px solid rgba(255,210,122,.45);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ginvite p{margin:0 0 6px}.ginvite .gname{font-size:20px;display:flex;align-items:center;justify-content:center}
+.ghead .ginv{margin-top:8px;width:100%}
+/* Bilan : les boutons restent visibles même quand la liste des récompenses est longue */
+#sOver .ofoot{position:sticky;bottom:-22px;margin:8px -20px -22px;padding:10px 20px 16px;background:linear-gradient(180deg,rgba(28,17,60,0),rgba(28,17,60,.94) 22%);border-radius:0 0 26px 26px;display:flex;flex-direction:column;gap:10px}
+#sOver .ofoot .row{margin:0}
 </style>
 </head>
 <body>
@@ -356,9 +376,11 @@ h3 .rk{margin-right:4px}
     <div id="oMissions"></div>
     <div id="oXP" class="xp"></div>
     <div id="oNext" class="next"></div>
+    <div class="ofoot">
     <button id="bNext" class="btn primary big" hidden>Niveau suivant</button>
     <button id="bAgain" class="btn primary big">Rejouer</button>
-    <div class="row"><button id="bShare" class="btn ghost" hidden>Copier mon score</button><button id="bMenu" class="btn ghost">Menu</button></div>
+    <div class="row"><button id="bShare" class="btn ghost" hidden>Partager</button><button id="bMenu" class="btn ghost">Menu</button></div>
+    </div>
   </div>
 </section>
 
@@ -510,7 +532,7 @@ h3 .rk{margin-right:4px}
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v1.0 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v1.1 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 
@@ -618,6 +640,9 @@ const UPGRADES = [
   { id: 'elan',    name: 'Élan',        desc: 'Une fois par partie, une capture imparfaite garde votre combo.', prices: [400] },
 ];
 const MAGNET_R = [18, 42, 66, 92];
+// Adresse publique du jeu (le partage depuis l'artifact pointe aussi vers elle)
+const PUBLIC_URL = 'https://overone97.github.io/orbiluce/';
+const shareUrl = (q = '') => (/github\.io$/.test(location.hostname) ? location.origin + location.pathname : PUBLIC_URL) + q;
 const perfectPad = () => 9 + 2 * (Save.d.up.halo || 0);
 
 const Save = (() => {
@@ -2283,7 +2308,7 @@ const UI = {
     $('bNext').hidden = !nx;
     $('bAgain').textContent = adv ? (r.won ? 'Rejouer le niveau' : 'Réessayer') : duel ? 'Duel suivant' : 'Rejouer';
     $('bAgain').className = nx ? 'btn ghost' : 'btn primary big';
-    $('bShare').hidden = !daily; $('bShare').textContent = 'Copier mon score';
+    $('bShare').hidden = !(r.score > 0 || r.won); $('bShare').textContent = 'Partager';
     this.last = r;
     if (daily) Board.submit(Save.d.name, r.score);
     this.show('sOver');
@@ -2322,11 +2347,24 @@ const UI = {
   },
   share() {
     const r = this.last; if (!r) return;
-    const got = Save.d.dt.tiers.length ? ` · palier ${TIERS[Save.d.dt.tiers.length - 1].name}` : '';
-    const txt = `Orbiluce · Défi du ${todayLabel()} : ${r.score} points, ${r.lit} étoiles rallumées${got} ✦`;
-    const done = () => { $('bShare').textContent = 'Copié !'; };
-    try { navigator.clipboard.writeText(txt).then(done, () => { $('bShare').textContent = 'Copie impossible'; }); }
-    catch (e) { $('bShare').textContent = 'Copie impossible'; }
+    let txt;
+    if (r.mode === 'daily') {
+      const got = Save.d.dt.tiers.length ? `, palier ${TIERS[Save.d.dt.tiers.length - 1].name}` : '';
+      txt = `Défi du jour sur Orbiluce : ${r.score} points${got} ✦ À toi de jouer !`;
+    } else if (r.mode === 'adv') txt = `${WORLDS[r.level.w].name}, niveau ${r.level.l + 1} sur Orbiluce${r.won ? ' : ' + '★'.repeat(r.stars || 0) + '☆'.repeat(3 - (r.stars || 0)) : ''} ✦ Tu fais mieux ?`;
+    else if (r.mode === 'duel' && r.duel && r.duel.win) txt = `J'ai gagné mon duel sur Orbiluce avec ${r.score} points ✦ Viens m'affronter !`;
+    else txt = `J'ai rallumé ${r.lit} étoiles (${r.score} points) sur Orbiluce ✦ Tu me bats ?`;
+    this.shareText(txt, shareUrl(), $('bShare'));
+  },
+  // Partage natif (mobile) ou copie dans le presse-papiers (ordinateur)
+  async shareText(text, url, btn) {
+    const lbl = btn && btn.textContent;
+    const say = t => { if (btn) { btn.textContent = t; setTimeout(() => { btn.textContent = lbl; }, 2200); } };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'Orbiluce', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); say('Lien copié !'); }
+    catch (e) { say('Copie impossible'); }
   },
 
   // ── Histoire : pages qui s'écrivent, touchez pour continuer
@@ -2552,6 +2590,11 @@ const Online = {
   // ── Démarrage
   async boot() {
     if (!/^https?:$/.test(location.protocol)) return;
+    // Invitation à une Constellation : ?c=<id>
+    try {
+      const q = new URLSearchParams(location.search), c = q.get('c');
+      if (c && /^[0-9a-f-]{36}$/i.test(c)) { this.invite = c; q.delete('c'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+    } catch (e) { /* */ }
     try {
       const res = await fetch('online-config.json', { cache: 'no-store' });
       if (!res.ok) return;
@@ -2564,8 +2607,9 @@ const Online = {
     // Retour d'une connexion Google : la session arrive dans l'URL
     const oauthBack = /[#&?](access_token|code)=/.test(location.href);
     if (Save.d.online === 1 || oauthBack) { Save.d.online = 1; this.connect(); }
-    else if (!Save.d.online && Save.d.plays >= 2) UI.askOnline();
+    else if (!Save.d.online && Save.d.plays >= 2 && !this.invite) UI.askOnline();
     UI.refreshOnline();
+    if (this.invite) setTimeout(() => { if (!UI.g || UI.g.state !== 'play') this.openGuild(); }, 600);
   },
 
   loadLib() {
@@ -2806,7 +2850,10 @@ const Online = {
     for (const x of st.data || []) lit[x.guild_id] = x.lit;
     for (const x of mb.data || []) cnt[x.guild_id] = (cnt[x.guild_id] || 0) + 1;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
-    box.innerHTML = `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
+    const inv = this.invite && list.find(g => g.id === this.invite);
+    if (inv) list.splice(list.indexOf(inv), 1);
+    box.innerHTML = (inv ? `<div class="ginvite"><p>Vous êtes invité dans la Constellation</p><p class="gname"><span class="gdot" style="background:${esc(inv.color)};color:${esc(inv.color)}"></span><b>${esc(clean(inv.name))}</b></p>${inv.motto ? `<p class="fine">« ${esc(clean(inv.motto))} »</p>` : ''}<button class="btn primary" data-join="${inv.id}">Rejoindre</button></div>` : '')
+      + `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
       + `<h3>Constellations de la semaine</h3><ol class="board glist">${list.map(g => {
         const n = cnt[g.id] || 0, full = n >= GUILD_MAX;
         return `<li><span class="gdot" style="background:${esc(g.color)};color:${esc(g.color)}"></span><span class="nm"><b>${esc(clean(g.name))}</b>${g.motto ? `<small>« ${esc(clean(g.motto))} »</small>` : ''}<small>${n}/${GUILD_MAX} membres · ${lit[g.id] || 0} ★ cette semaine</small></span><button class="btn ghost small" data-join="${g.id}" ${full ? 'disabled' : ''}>${full ? 'Complète' : 'Rejoindre'}</button></li>`;
@@ -2845,6 +2892,7 @@ const Online = {
     this.profile.guild_id = gid; this.profile.guild_role = role;
   },
   async joinGuild(gid) {
+    if (gid === this.invite) this.invite = null;
     if (this.gv2) {
       const { data, error } = await this.sb.rpc('join_guild', { g: gid });
       if (error || data !== 'ok') {
@@ -2886,12 +2934,16 @@ const Online = {
     const R = GUILD_ROLES[myR], tab = this.gTab || 'event';
     $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(G.color)};color:${esc(G.color)}"></span>${esc(G.name)}`;
     const canEdit = this.gv2 && myR >= 1;
-    box.innerHTML = `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
+    let invG = null;
+    if (this.invite && this.invite !== gid) { const r = await this.sb.from('guilds').select('*').eq('id', this.invite).maybeSingle(); invG = r.data; if (!invG) this.invite = null; }
+    else if (this.invite === gid) this.invite = null;
+    box.innerHTML = (invG ? `<div class="ginvite"><p>Invitation : <b>${esc(clean(invG.name))}</b></p><p class="fine">Rejoindre cette Constellation vous fera quitter ${esc(G.name)}.</p><div class="row two"><button class="btn primary small" data-inv="yes">Rejoindre</button><button class="btn ghost small" data-inv="no">Rester</button></div></div>` : '')
+      + `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
       + `<p class="myrank">Votre rang : <i class="rk r${myR}">${R.ic}</i><b>${R.n}</b> · ${members.length}/${GUILD_MAX} membres</p>`
       + (canEdit ? `<div class="gedit" hidden><div class="pf gnew"><input id="gMotto" maxlength="80" placeholder="Devise (80 caractères)" value="${esc(G.motto || '')}" autocomplete="off"></div>`
         + (myR === 2 ? `<div class="swatches">${GUILD_COLORS.map(c => `<button class="sw${c === G.color ? ' on' : ''}" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div>` : '')
         + `<button class="btn primary small" id="bGInfo">Enregistrer</button></div><button class="linkb" id="bGEdit">Modifier la devise${myR === 2 ? ' et la couleur' : ''}</button> · ` : '')
-      + this.rolesHelp() + `</div>`
+      + this.rolesHelp() + `<button class="btn ghost small ginv" id="bGInvite">Inviter des amis</button></div>`
       + `<div class="tabs" role="tablist">${[['event', 'Événement'], ['chat', 'Discussion'], ['members', 'Membres']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>`
       + `<div data-pane="event"${tab === 'event' ? '' : ' hidden'}><h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
@@ -2912,6 +2964,11 @@ const Online = {
       if (b.dataset.tab === 'chat') { const c = $('gChat'); c.scrollTop = c.scrollHeight; }
     }));
     this.bindHelp(box);
+    box.querySelectorAll('[data-inv]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); const id = invG.id; this.invite = null;
+      if (b.dataset.inv === 'yes') this.joinGuild(id); else this.renderGuild(gid);
+    }));
+    $('bGInvite').addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); UI.shareText(`Rejoins ma Constellation « ${G.name} » sur Orbiluce ✦`, shareUrl('?c=' + gid), $('bGInvite')); });
     if (canEdit) {
       let col = G.color;
       $('bGEdit').addEventListener('click', e => { e.stopPropagation(); box.querySelector('.gedit').hidden = false; $('bGEdit').hidden = true; $('gMotto').focus(); });

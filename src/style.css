@@ -276,3 +276,9 @@ h3 .rk{margin-right:4px}
 .chat p .rk{margin-right:3px}
 .skin{position:relative}.skin .fest{position:absolute;top:6px;right:6px;font:600 10.5px Fredoka,sans-serif;font-style:normal;color:#1a1030;background:linear-gradient(90deg,#ff8fb8,#ffd84d);border-radius:99px;padding:1px 6px}
 .nm .you{font-style:normal;font-size:12.5px;color:var(--mute)}
+.ginvite{background:linear-gradient(135deg,rgba(255,210,122,.16),rgba(255,143,184,.12));border:1.5px solid rgba(255,210,122,.45);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ginvite p{margin:0 0 6px}.ginvite .gname{font-size:20px;display:flex;align-items:center;justify-content:center}
+.ghead .ginv{margin-top:8px;width:100%}
+/* Bilan : les boutons restent visibles même quand la liste des récompenses est longue */
+#sOver .ofoot{position:sticky;bottom:-22px;margin:8px -20px -22px;padding:10px 20px 16px;background:linear-gradient(180deg,rgba(28,17,60,0),rgba(28,17,60,.94) 22%);border-radius:0 0 26px 26px;display:flex;flex-direction:column;gap:10px}
+#sOver .ofoot .row{margin:0}

@@ -148,7 +148,7 @@ async function handle(route) {
 }
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-async function player(name, opts) {
+async function player(name, opts, q = '') {
   const ctx = await browser.newContext(opts);
   await ctx.route(/online-config\.json/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: SB, key: 'anon-test', google: true }) }));
   await ctx.route(SB + '/**', handle);
@@ -171,7 +171,7 @@ async function player(name, opts) {
   page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(`[${name}] console: ${m.text()}`); });
   // Joueur qui a déjà joué 2 parties : la proposition en ligne s'affiche au lancement
   await page.addInitScript(n => { if (!localStorage.getItem('orbiluce.save.v1')) localStorage.setItem('orbiluce.save.v1', JSON.stringify({ name: n, plays: 2, xp: 50, named: 1 })); }, name);
-  await page.goto(BASE); await page.waitForTimeout(1500);
+  await page.goto(BASE + q); await page.waitForTimeout(1500);
   return { ctx, page };
 }
 const log = (...a) => console.log(...a);
@@ -286,6 +286,27 @@ await C.page.click('#bOnYes'); await C.page.waitForTimeout(1500);
 await C.page.click('#bProfile'); await C.page.waitForTimeout(400);
 await C.page.fill('#acCode', code.toLowerCase()); await C.page.click('#bAcClaim'); await C.page.waitForTimeout(1200);
 log('code', code, '-> C name:', await C.page.inputValue('#pName'));
+
+// Invitation : D arrive par le lien ?c=<Orion> et rejoint en un geste ; A partage le lien d'invitation
+const orion = db.guilds.find(g => g.name === 'Orion').id;
+const D = await player('Dune', devices['Pixel 7'], '?c=' + orion);
+log('D url after boot:', D.page.url().replace(BASE, '/'), '| online dialog:', await D.page.isVisible('#sOnline'));
+await D.page.tap('#bOnYes'); await D.page.waitForTimeout(2500);
+log('D invite card:', (await D.page.textContent('.ginvite').catch(() => 'absente')).replace(/\s+/g, ' '));
+await D.page.screenshot({ path: '/tmp/shots/on-invite-D.png' });
+await D.page.tap('.ginvite [data-join]'); await D.page.waitForTimeout(1200);
+log('D joined:', await D.page.textContent('#guTitle'), '| D rank:', await D.page.textContent('.myrank'));
+await C.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+await C.page.click('#sProfile [data-close]').catch(() => {}); await C.page.evaluate(() => document.querySelectorAll('.screen').forEach(s => s.hidden = true));
+await C.page.evaluate(() => window.__orbiluce.Online().openGuild()); await C.page.waitForTimeout(1200);
+await C.page.click('#bGInvite'); await C.page.waitForTimeout(400);
+log('C invite button:', await C.page.textContent('#bGInvite'), '| clipboard:', await C.page.evaluate(() => navigator.clipboard.readText()));
+// Partage du score après une partie
+await C.page.evaluate(() => { document.querySelectorAll('.screen').forEach(s => s.hidden = true); window.__orbiluce.UI.start('endless'); });
+await playDuel(C.page, 60); await C.page.waitForTimeout(1500);
+await C.page.click('#bShare'); await C.page.waitForTimeout(300);
+log('C share:', await C.page.textContent('#bShare'), '|', await C.page.evaluate(() => navigator.clipboard.readText()));
+await C.page.click('#bMenu');
 
 // Suppression du compte de B
 await B.page.tap('#sGuild [data-close]'); await B.page.tap('#bProfile'); await B.page.waitForTimeout(400);

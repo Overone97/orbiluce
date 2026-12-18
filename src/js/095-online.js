@@ -28,6 +28,11 @@ const Online = {
   // ── Démarrage
   async boot() {
     if (!/^https?:$/.test(location.protocol)) return;
+    // Invitation à une Constellation : ?c=<id>
+    try {
+      const q = new URLSearchParams(location.search), c = q.get('c');
+      if (c && /^[0-9a-f-]{36}$/i.test(c)) { this.invite = c; q.delete('c'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+    } catch (e) { /* */ }
     try {
       const res = await fetch('online-config.json', { cache: 'no-store' });
       if (!res.ok) return;
@@ -40,8 +45,9 @@ const Online = {
     // Retour d'une connexion Google : la session arrive dans l'URL
     const oauthBack = /[#&?](access_token|code)=/.test(location.href);
     if (Save.d.online === 1 || oauthBack) { Save.d.online = 1; this.connect(); }
-    else if (!Save.d.online && Save.d.plays >= 2) UI.askOnline();
+    else if (!Save.d.online && Save.d.plays >= 2 && !this.invite) UI.askOnline();
     UI.refreshOnline();
+    if (this.invite) setTimeout(() => { if (!UI.g || UI.g.state !== 'play') this.openGuild(); }, 600);
   },
 
   loadLib() {
@@ -282,7 +288,10 @@ const Online = {
     for (const x of st.data || []) lit[x.guild_id] = x.lit;
     for (const x of mb.data || []) cnt[x.guild_id] = (cnt[x.guild_id] || 0) + 1;
     const list = (gs.data || []).sort((a, b) => (lit[b.id] || 0) - (lit[a.id] || 0));
-    box.innerHTML = `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
+    const inv = this.invite && list.find(g => g.id === this.invite);
+    if (inv) list.splice(list.indexOf(inv), 1);
+    box.innerHTML = (inv ? `<div class="ginvite"><p>Vous êtes invité dans la Constellation</p><p class="gname"><span class="gdot" style="background:${esc(inv.color)};color:${esc(inv.color)}"></span><b>${esc(clean(inv.name))}</b></p>${inv.motto ? `<p class="fine">« ${esc(clean(inv.motto))} »</p>` : ''}<button class="btn primary" data-join="${inv.id}">Rejoindre</button></div>` : '')
+      + `<div class="ghelp"><p>Une <b>Constellation</b>, c'est une équipe de 30 joueurs au plus. Ensemble, vous rallumez des étoiles pour l'événement de la semaine (chaque palier rapporte des poussières à tous) et vous discutez en direct.</p>${this.rolesHelp()}</div>`
       + `<h3>Constellations de la semaine</h3><ol class="board glist">${list.map(g => {
         const n = cnt[g.id] || 0, full = n >= GUILD_MAX;
         return `<li><span class="gdot" style="background:${esc(g.color)};color:${esc(g.color)}"></span><span class="nm"><b>${esc(clean(g.name))}</b>${g.motto ? `<small>« ${esc(clean(g.motto))} »</small>` : ''}<small>${n}/${GUILD_MAX} membres · ${lit[g.id] || 0} ★ cette semaine</small></span><button class="btn ghost small" data-join="${g.id}" ${full ? 'disabled' : ''}>${full ? 'Complète' : 'Rejoindre'}</button></li>`;
@@ -321,6 +330,7 @@ const Online = {
     this.profile.guild_id = gid; this.profile.guild_role = role;
   },
   async joinGuild(gid) {
+    if (gid === this.invite) this.invite = null;
     if (this.gv2) {
       const { data, error } = await this.sb.rpc('join_guild', { g: gid });
       if (error || data !== 'ok') {
@@ -362,12 +372,16 @@ const Online = {
     const R = GUILD_ROLES[myR], tab = this.gTab || 'event';
     $('guTitle').innerHTML = `<span class="gdot" style="background:${esc(G.color)};color:${esc(G.color)}"></span>${esc(G.name)}`;
     const canEdit = this.gv2 && myR >= 1;
-    box.innerHTML = `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
+    let invG = null;
+    if (this.invite && this.invite !== gid) { const r = await this.sb.from('guilds').select('*').eq('id', this.invite).maybeSingle(); invG = r.data; if (!invG) this.invite = null; }
+    else if (this.invite === gid) this.invite = null;
+    box.innerHTML = (invG ? `<div class="ginvite"><p>Invitation : <b>${esc(clean(invG.name))}</b></p><p class="fine">Rejoindre cette Constellation vous fera quitter ${esc(G.name)}.</p><div class="row two"><button class="btn primary small" data-inv="yes">Rejoindre</button><button class="btn ghost small" data-inv="no">Rester</button></div></div>` : '')
+      + `<div class="ghead"><p class="motto">${G.motto ? `« ${esc(clean(G.motto))} »` : '<span class="fine">Pas encore de devise.</span>'}</p>`
       + `<p class="myrank">Votre rang : <i class="rk r${myR}">${R.ic}</i><b>${R.n}</b> · ${members.length}/${GUILD_MAX} membres</p>`
       + (canEdit ? `<div class="gedit" hidden><div class="pf gnew"><input id="gMotto" maxlength="80" placeholder="Devise (80 caractères)" value="${esc(G.motto || '')}" autocomplete="off"></div>`
         + (myR === 2 ? `<div class="swatches">${GUILD_COLORS.map(c => `<button class="sw${c === G.color ? ' on' : ''}" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div>` : '')
         + `<button class="btn primary small" id="bGInfo">Enregistrer</button></div><button class="linkb" id="bGEdit">Modifier la devise${myR === 2 ? ' et la couleur' : ''}</button> · ` : '')
-      + this.rolesHelp() + `</div>`
+      + this.rolesHelp() + `<button class="btn ghost small ginv" id="bGInvite">Inviter des amis</button></div>`
       + `<div class="tabs" role="tablist">${[['event', 'Événement'], ['chat', 'Discussion'], ['members', 'Membres']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>`
       + `<div data-pane="event"${tab === 'event' ? '' : ' hidden'}><h3>Nuit des Constellations</h3><p class="fine">Rallumez des étoiles ensemble cette semaine, dans tous les modes. Chaque palier rapporte des poussières à tous les membres.</p>`
       + `<div class="nl"><span>${lit} étoiles rallumées</span><span>${next ? `prochain palier : ${next.lit}` : 'tous les paliers atteints'}</span></div><div class="pb"><i style="width:${Math.round(clamp(lit / top, 0, 1) * 100)}%"></i></div>`
@@ -388,6 +402,11 @@ const Online = {
       if (b.dataset.tab === 'chat') { const c = $('gChat'); c.scrollTop = c.scrollHeight; }
     }));
     this.bindHelp(box);
+    box.querySelectorAll('[data-inv]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); Sfx.ui(); const id = invG.id; this.invite = null;
+      if (b.dataset.inv === 'yes') this.joinGuild(id); else this.renderGuild(gid);
+    }));
+    $('bGInvite').addEventListener('click', e => { e.stopPropagation(); Sfx.ui(); UI.shareText(`Rejoins ma Constellation « ${G.name} » sur Orbiluce ✦`, shareUrl('?c=' + gid), $('bGInvite')); });
     if (canEdit) {
       let col = G.color;
       $('bGEdit').addEventListener('click', e => { e.stopPropagation(); box.querySelector('.gedit').hidden = false; $('bGEdit').hidden = true; $('gMotto').focus(); });

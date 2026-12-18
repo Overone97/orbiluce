@@ -41,6 +41,9 @@ const UPGRADES = [
   { id: 'elan',    name: 'Élan',        desc: 'Une fois par partie, une capture imparfaite garde votre combo.', prices: [400] },
 ];
 const MAGNET_R = [18, 42, 66, 92];
+// Adresse publique du jeu (le partage depuis l'artifact pointe aussi vers elle)
+const PUBLIC_URL = 'https://overone97.github.io/orbiluce/';
+const shareUrl = (q = '') => (/github\.io$/.test(location.hostname) ? location.origin + location.pathname : PUBLIC_URL) + q;
 const perfectPad = () => 9 + 2 * (Save.d.up.halo || 0);
 
 const Save = (() => {

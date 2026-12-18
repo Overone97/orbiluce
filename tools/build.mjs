@@ -17,7 +17,7 @@ let html = readFileSync(join(src, 'index.html'), 'utf8')
 mkdirSync(join(dist, 'icons'), { recursive: true });
 writeFileSync(join(dist, 'index.html'), html);
 mkdirSync(join(dist, 'vendor'), { recursive: true });
-for (const f of ['manifest.webmanifest', 'thumb.png', 'confidentialite.html', 'vendor/supabase.js', 'vendor/supabase-LICENSE.txt']) copyFileSync(join(root, 'public', f), join(dist, f));
+for (const f of ['manifest.webmanifest', 'thumb.png', 'og.png', 'confidentialite.html', 'vendor/supabase.js', 'vendor/supabase-LICENSE.txt']) copyFileSync(join(root, 'public', f), join(dist, f));
 writeFileSync(join(dist, 'sw.js'), readFileSync(join(root, 'public', 'sw.js'), 'utf8').replace('@@VERSION@@', version));
 const icons = join(root, 'public', 'icons');
 if (existsSync(icons)) for (const f of readdirSync(icons)) copyFileSync(join(icons, f), join(dist, 'icons', f));
