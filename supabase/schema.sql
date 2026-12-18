@@ -3,7 +3,7 @@
 -- Comptes invités / Google, sauvegarde cloud, classement du jour,
 -- duels en différé, guildes « Constellations » avec événement et chat.
 -- Toutes les tables sont protégées par RLS.
--- Puis coller supabase/guildes-v2.sql (rangs de Constellation, v1.0).
+-- Les évolutions suivantes sont dans supabase/migrations/ et sont appliquées automatiquement par GitHub Actions.
 -- ════════════════════════════════════════════════════════════════════
 create extension if not exists pgcrypto;
 

@@ -1,0 +1,37 @@
+# Applique automatiquement les migrations SQL (supabase/migrations/*.sql) à la base Supabase.
+# Secret requis : SUPABASE_DB_URL (chaîne de connexion « Session pooler », jamais dans le code).
+# Chaque fichier n'est appliqué qu'une fois (table public.orbiluce_migrations) ; les scripts restent idempotents.
+name: Migrations base de données
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**', '.github/workflows/db-migrate.yml']
+  workflow_dispatch:
+concurrency: { group: db-migrate, cancel-in-progress: false }
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier le secret
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          if [ -z "$DB" ]; then echo "::error::Secret SUPABASE_DB_URL manquant"; exit 1; fi
+      - name: Appliquer les migrations
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "create table if not exists public.orbiluce_migrations (name text primary key, applied_at timestamptz not null default now()); alter table public.orbiluce_migrations enable row level security;"
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            n=$(basename "$f")
+            done_=$(psql "$DB" -tA -c "select 1 from public.orbiluce_migrations where name = '$n'")
+            if [ "$done_" = "1" ]; then echo "déjà appliquée : $n"; continue; fi
+            echo "application : $n"
+            psql "$DB" -v ON_ERROR_STOP=1 -q -1 -f "$f"
+            psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into public.orbiluce_migrations (name) values ('$n')"
+          done
+      - name: Contrôle
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          psql "$DB" -c "select name, applied_at from public.orbiluce_migrations order by name"
+          psql "$DB" -c "select count(*) filter (where guild_role = 2) as etoiles_polaires, count(*) filter (where guild_id is not null) as membres from public.profiles"
