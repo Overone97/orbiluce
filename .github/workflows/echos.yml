@@ -1,0 +1,22 @@
+# Activité des Échos du Chœur (joueurs animés par le jeu, signalés par l'insigne « Écho ») toutes les 20 minutes.
+name: Échos du Chœur
+on:
+  schedule: [{ cron: '7,27,47 * * * *' }]
+  workflow_dispatch:
+concurrency: { group: echos, cancel-in-progress: false }
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Activité
+        env: { DB: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          C=$(printf '%s' "$DB" | tr -d '\r\n' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g' | sed -E 's#^(postgres(ql)?://[^:/@]+):\[(.*)\]@#\1:\3@#')
+          echo "::add-mask::$C"
+          sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
+          if psql "$C" -tA -c "select to_regprocedure('public.echo_tick()') is not null" | grep -q t; then
+            psql "$C" -v ON_ERROR_STOP=1 -c "select public.echo_tick()"
+          else
+            echo "echo_tick pas encore installée"
+          fi

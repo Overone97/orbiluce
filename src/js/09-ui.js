@@ -35,6 +35,7 @@ const UI = {
     on('bAgain', () => this.again());
     on('bDuel', () => Online.openDuels());
     on('bGuild', () => Online.openGuild());
+    on('bContacts', () => Contacts.open());
     on('bDuelGo', () => Online.findDuel());
     on('bOnYes', () => { Save.d.online = 1; Save.write(); $('sOnline').hidden = true; Online.connect(); if (this.afterAsk) { const f = this.afterAsk; this.afterAsk = null; f(); } });
     on('bOnNo', () => { Save.d.online = -1; Save.write(); $('sOnline').hidden = true; this.afterAsk = null; this.refreshOnline(); });
@@ -81,12 +82,12 @@ const UI = {
   },
 
   screens: ['sTitle', 'sOver', 'sPause', 'sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal', 'sStory'],
-  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal'],
+  overlays: ['sShop', 'sMissions', 'sSettings', 'sAdv', 'sDaily', 'sProfile', 'sDuel', 'sGuild', 'sOnline', 'sJournal', 'sContacts'],
   show(id) { for (const s of this.screens) $(s).hidden = s !== id; },
   overlayOpen() { return this.overlays.some(s => !$(s).hidden); },
   closeOverlays() {
     for (const s of this.overlays) $(s).hidden = true;
-    Online.onClose();
+    Online.onClose(); Contacts.onClose();
     this.resetArm = false; $('bReset').textContent = 'Réinitialiser la progression'; this.refreshTitle();
   },
 
@@ -131,8 +132,8 @@ const UI = {
     $('hDaily').hidden = mode !== 'daily';
     $('hProg').hidden = mode !== 'adv' && mode !== 'duel';
     if (mode === 'duel') {
-      $('hProg').textContent = lvl.id ? `Fantôme de ${lvl.oppName} : 0 / ${lvl.oppScore}` : 'Défi ouvert : votre fantôme sera envoyé';
-      this.banner(lvl.id ? `Contre ${lvl.oppName}` : 'Nouveau défi', 'Duel');
+      $('hProg').textContent = lvl.id ? `Fantôme de ${lvl.oppName} : 0 / ${lvl.oppScore}` : lvl.target ? `Défi pour ${lvl.targetName} : votre fantôme lui sera envoyé` : 'Défi ouvert : votre fantôme sera envoyé';
+      this.banner(lvl.id ? `Contre ${lvl.oppName}` : lvl.target ? `Défi pour ${lvl.targetName}` : 'Nouveau défi', 'Duel');
     }
     if (mode === 'adv') { this.updProg(g); this.banner(`${WORLDS[lvl.w].name} ${lvl.w + 1}-${lvl.l + 1}`, 'Aventure'); }
     if (mode === 'daily') this.banner(`Défi du ${todayLabel()}`, 'Le même ciel pour tous');
@@ -209,7 +210,7 @@ const UI = {
     $('hud').hidden = true;
     const adv = r.mode === 'adv', daily = r.mode === 'daily', duel = r.mode === 'duel';
     $('oKicker').textContent = adv ? `${WORLDS[r.level.w].name} ${r.level.w + 1}-${r.level.l + 1} · ${r.won ? 'Niveau réussi' : 'Raté de peu'}`
-      : daily ? `Défi du ${todayLabel()} · ${r.fall}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : 'Duel · défi envoyé') : `${ZONES[r.zone].name} · ${r.fall}`;
+      : daily ? `Défi du ${todayLabel()} · ${r.fall}` : duel ? (r.duel.id ? `Duel contre ${r.duel.opp} · ${r.duel.win ? 'Victoire !' : 'Défaite'}` : r.duel.targetName ? `Défi envoyé à ${r.duel.targetName}` : 'Duel · défi envoyé') : `${ZONES[r.zone].name} · ${r.fall}`;
     $('oStars').hidden = !adv;
     if (adv) $('oStars').innerHTML = starsHtml(r.won ? r.stars : 0);
     $('oScore').textContent = r.score;
@@ -292,6 +293,7 @@ const UI = {
   // Résultat de rang renvoyé par le serveur après un duel relevé
   duelResult(res) {
     if (!res) return;
+    if (res.friendly) { const el = $('oRank'); if (el && !el.hidden) el.innerHTML = '<span class="fine">Défi amical : les points de rang ne changent pas.</span>'; return; }
     const el = $('oRank'), t = DUEL_TIERS[res.tier_after], up = res.tier_after > res.tier_before, d = res.delta;
     if (el && !el.hidden) el.innerHTML = `${rankBadge(res.after)}<b>${t.n}</b> · ${res.after} pts ${d ? `<span class="${d > 0 ? 'dup' : 'ddown'}">${d > 0 ? '+' : ''}${d}</span>` : '<span class="fine">(rang protégé)</span>'}`;
     if (up) { Sfx.memory(); this.toast(`Promotion : ${t.n} !`); if (el) el.classList.add('promo'); }
@@ -419,7 +421,7 @@ const UI = {
     $('dBoard').innerHTML = '<li class="fine">Chargement…</li>';
     const b = await Board.today();
     $('dBoard').innerHTML = b.rows.length
-      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(clean(r.name))}</span><b>${r.score}</b></li>`).join('')
+      ? b.rows.slice(0, 10).map((r, i) => `<li class="${r.me || r.name === d.name ? 'me' : ''}${r.id ? ' tap' : ''}"${r.id ? ` data-person="${r.id}"` : ''}><span class="rk">${i + 1}</span><span class="nm">${esc(clean(r.name))}</span><b>${r.score}</b></li>`).join('')
       : '<li class="fine">Aucun score aujourd\'hui. À vous d\'ouvrir le bal.</li>';
     $('dBoardNote').textContent = b.shared ? (Board.remote.label || 'Classement partagé avec les joueurs de ce lien.')
       : Online.state === 'unavailable' ? 'Vos meilleurs essais du jour sur cet appareil.' : 'Vos essais sur cet appareil. Activez le jeu en ligne (Profil) pour le classement mondial.';

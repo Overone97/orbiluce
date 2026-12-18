@@ -64,7 +64,7 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* bac à sable */ }
 }
-window.__orbiluce = { G, Save, UI, Sfx, Missions, Shop, Board, Online: () => Online };
+window.__orbiluce = { G, Save, UI, Sfx, Contacts, Missions, Shop, Board, Online: () => Online };
 
 // Classement partagé du Défi du jour (stockage de l'artifact claude.ai) : pseudo + meilleur score du jour.
 // Absent ailleurs (PWA autonome) : le jeu retombe sur le classement local.

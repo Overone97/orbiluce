@@ -325,7 +325,7 @@ class Game {
 
     if (this.mode === 'duel') {
       const o = this.lvl;
-      r.duel = { id: o.id, opp: o.oppName, oppScore: o.oppScore };
+      r.duel = { id: o.id, opp: o.oppName, oppScore: o.oppScore, target: o.target || null, targetName: o.targetName || '' };
       r.ghost = this.rec;
       if (o.id) {
         const win = this.score > o.oppScore, gain = win ? 30 : 5;

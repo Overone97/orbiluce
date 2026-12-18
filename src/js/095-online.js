@@ -31,7 +31,10 @@ const Online = {
     // Invitation à une Constellation : ?c=<id>
     try {
       const q = new URLSearchParams(location.search), c = q.get('c');
-      if (c && /^[0-9a-f-]{36}$/i.test(c)) { this.invite = c; q.delete('c'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+      if (c && /^[0-9a-f-]{36}$/i.test(c)) { this.invite = c; q.delete('c'); }
+      const am = q.get('ami');
+      if (am && /^[0-9a-f]{6}$/i.test(am)) { this.friendCode = am.toUpperCase(); q.delete('ami'); }
+      if (this.invite || this.friendCode) history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     } catch (e) { /* */ }
     try {
       const res = await fetch('online-config.json', { cache: 'no-store' });
@@ -48,6 +51,7 @@ const Online = {
     else if (!Save.d.online && Save.d.plays >= 2 && !this.invite) UI.askOnline();
     UI.refreshOnline();
     if (this.invite) setTimeout(() => { if (!UI.g || UI.g.state !== 'play') this.openGuild(); }, 600);
+    else if (this.friendCode) setTimeout(() => this.addFriendLink(), 600);
   },
 
   loadLib() {
@@ -95,6 +99,19 @@ const Online = {
     UI.refreshOnline();
   },
 
+  // Lien d'ami (?ami=CODE) : demande envoyée dès que le jeu en ligne est actif
+  async addFriendLink() {
+    if (this.state !== 'on') {
+      if (Save.d.online !== 1 && this.state === 'off') { if (UI.askOnline(() => this.waitOn(() => this.addFriendLink()))) return; }
+      if (this.state === 'connecting') return this.waitOn(() => this.addFriendLink());
+      return;
+    }
+    const c = this.friendCode; this.friendCode = null; if (!c) return;
+    const { data, error } = await this.sb.rpc('add_friend_code', { c });
+    if (error) return;
+    UI.toast(Contacts.addText(data && data.res, data && data.name));
+    Contacts.open();
+  },
   isGuest() { return !this.user || this.user.is_anonymous || !(this.user.identities || []).length; },
   uid() { return this.user && this.user.id; },
 
@@ -125,7 +142,8 @@ const Online = {
     const now = new Date().toISOString(), L = levelInfo(Save.d.xp);
     await Promise.all([
       this.sb.from('saves').upsert({ user_id: uid, data: Save.d, updated_at: now }),
-      this.sb.from('profiles').upsert({ id: uid, name: Save.d.name.slice(0, 16), level: L.level, updated_at: now }),
+      this.sb.from('profiles').upsert(Object.assign({ id: uid, name: Save.d.name.slice(0, 16), level: L.level, updated_at: now }, this.profile && 'code' in this.profile ? {
+        best: Save.d.best | 0, adv_stars: Object.values(Save.d.adv || {}).reduce((a, b) => a + (b | 0), 0), lit_total: Save.d.lit | 0, plays: Save.d.plays | 0, last_seen: now } : {})),
     ]);
   },
   profileChanged() { this.push(); },
@@ -139,7 +157,7 @@ const Online = {
         const { data, error } = await sb.from('scores').select('user_id,name,best').eq('day', todaySeed())
           .order('best', { ascending: false }).limit(10);
         if (error) throw error;
-        return data.map(r => ({ name: r.name, score: r.best, me: r.user_id === me() }));
+        return data.map(r => ({ id: r.user_id, name: r.name, score: r.best, me: r.user_id === me() }));
       },
       async submit(name, score) {
         const day = todaySeed();
@@ -165,8 +183,10 @@ const Online = {
             else if (res.data) { Save.d.duelPts = res.data.after; if (this.profile) this.profile.duel_pts = res.data.after; UI.duelResult(res.data); }
           }
           else if (r.score > 0 && r.ghost.length > 5) {
-            await sb.from('duels').insert({ seed: g.seed, challenger: this.uid(), challenger_name: Save.d.name.slice(0, 16),
-              c_score: r.score, c_ghost: r.ghost });
+            const row = { seed: g.seed, challenger: this.uid(), challenger_name: Save.d.name.slice(0, 16), c_score: r.score, c_ghost: r.ghost };
+            if (r.duel.target) row.target = r.duel.target;
+            const ins = await sb.from('duels').insert(row);
+            if (ins.error && r.duel.target) UI.toast('Défi non envoyé : vous devez être amis.');
           }
         }
       } catch (e) { /* réseau */ }
@@ -191,13 +211,17 @@ const Online = {
           const m = (mq.data || [])[0];
           this.newChat = m && (!d.chatSeen || m.created_at > d.chatSeen) ? 1 : 0;
         }
+        // Défis directs reçus d'un ami
+        const tq = await this.sb.from('duels').select('id').eq('target', uid).eq('status', 'open').limit(20);
+        this.directDuels = tq.error ? 0 : (tq.data || []).length;
       } catch (e) { /* réseau */ }
       this.paintBadges();
+      Contacts.badges();
     })();
   },
   paintBadges() {
-    $('tDuelDot').hidden = !this.newDuels;
-    $('tDuel').textContent = this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : Save.d.duelPts !== null ? `${DUEL_TIERS[duelTier(Save.d.duelPts)].n} · ${Save.d.duelPts} pts` : 'contre un fantôme';
+    $('tDuelDot').hidden = !this.newDuels && !this.directDuels;
+    $('tDuel').textContent = this.directDuels ? `${this.directDuels} défi${this.directDuels > 1 ? 's' : ''} d'ami` : this.newDuels ? `${this.newDuels} défi${this.newDuels > 1 ? 's' : ''} relevé${this.newDuels > 1 ? 's' : ''}` : Save.d.duelPts !== null ? `${DUEL_TIERS[duelTier(Save.d.duelPts)].n} · ${Save.d.duelPts} pts` : 'contre un fantôme';
     $('tGuildDot').hidden = !this.newChat;
     $('tGuild').textContent = this.newChat ? 'nouveaux messages' : 'guilde et chat';
   },
@@ -230,11 +254,12 @@ const Online = {
     if (this.needOnline(box, () => this.openDuels())) return;
     box.innerHTML = `<ul class="stats"><li><b>${d.duelW}</b><span>victoires</span></li><li><b>${d.duelL}</b><span>défaites</span></li></ul><p class="fine">Chargement…</p>`;
     const uid = this.uid();
-    const [me, top, mine, taken] = await Promise.all([
+    const [me, top, mine, taken, direct] = await Promise.all([
       this.sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
       this.sb.from('profiles').select('id,name,duel_pts').gt('duel_pts', 0).order('duel_pts', { ascending: false }).limit(10),
       this.sb.from('duels').select('id,c_score,o_score,opponent_name,status,created_at').eq('challenger', uid).order('created_at', { ascending: false }).limit(6),
       this.sb.from('duels').select('id,c_score,o_score,challenger_name,status').eq('opponent', uid).eq('status', 'done').order('taken_at', { ascending: false }).limit(6),
+      this.sb.from('duels').select('id,c_score,challenger,challenger_name,created_at').eq('target', uid).eq('status', 'open').order('created_at', { ascending: false }).limit(10),
     ]);
     // Récompense des défis envoyés qui ont été relevés
     let gained = 0;
@@ -259,10 +284,18 @@ const Online = {
         + `<div class="pb"><i style="width:${nx ? Math.round(clamp((pts - T.p) / (nx.p - T.p), 0, 1) * 100) : 100}%;background:linear-gradient(90deg,${T.c2},${T.c})"></i></div>`
         + `<div class="dladder">${DUEL_TIERS.map((x, i) => `<span class="${i === ti ? 'on' : i < ti ? 'done' : ''}" title="${x.n} · ${x.p} pts">${rankBadge(x.p)}</span>`).join('')}</div>`
         + `<button class="linkb" data-dhelp>Comment ça marche ?</button><p class="fine dhelp" hidden>Victoire : +30 points (+10 contre un rang supérieur). Défaite : -15 (-8 seulement contre un rang supérieur). Un rang atteint est protégé : vous ne redescendez jamais en dessous. Les adversaires sont choisis parmi les joueurs de niveau proche.</p>` : '')
+      + ((direct.data || []).length ? `<h3>Défis de vos amis</h3><ol class="board">${direct.data.map(x => `<li class="me"><span class="nm">${esc(clean(x.challenger_name))}<small>score à battre : ${x.c_score}</small></span><button class="btn primary small" data-take="${x.id}">Relever</button></li>`).join('')}</ol>` : '')
       + `<ul class="stats"><li><b>${W}</b><span>victoires</span></li><li><b>${L}</b><span>défaites</span></li></ul>`
-      + (ranked ? `<h3>Meilleurs duellistes</h3><ol class="board">${(top.data || []).map((x, i) => `<li class="${x.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${rankBadge(x.duel_pts)}<span class="nm">${esc(clean(x.name))}</span><b>${x.duel_pts}</b></li>`).join('') || '<li class="fine">Personne encore. Soyez le premier !</li>'}</ol>` : '')
+      + (ranked ? `<h3>Meilleurs duellistes</h3><ol class="board">${(top.data || []).map((x, i) => `<li class="${x.id === uid ? 'me' : ''} tap" data-person="${x.id}"><span class="rk">${i + 1}</span>${rankBadge(x.duel_pts)}<span class="nm">${esc(clean(x.name))}</span><b>${x.duel_pts}</b></li>`).join('') || '<li class="fine">Personne encore. Soyez le premier !</li>'}</ol>` : '')
       + `<h3>Mes défis envoyés</h3><ol class="board">${sent.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`
       + `<h3>Duels relevés</h3><ol class="board">${got.join('') || '<li class="fine">Aucun pour l\'instant.</li>'}</ol>`;
+    box.querySelectorAll('[data-take]').forEach(b => b.addEventListener('click', async e => {
+      e.stopPropagation(); Sfx.ui();
+      const { data } = await this.sb.rpc('take_duel_id', { duel: b.dataset.take });
+      if (!data || !data.id) { UI.toast('Ce défi n\'est plus disponible.'); return this.openDuels(); }
+      this.directDuels = Math.max(0, (this.directDuels || 1) - 1); this.paintBadges();
+      UI.closeOverlays(); UI.start('duel', { seed: data.seed, ghost: data.c_ghost, oppName: data.challenger_name, oppScore: data.c_score, id: data.id });
+    }));
     const hb = box.querySelector('[data-dhelp]');
     if (hb) hb.addEventListener('click', e => { e.stopPropagation(); const p = hb.nextElementSibling; p.hidden = !p.hidden; });
   },
@@ -380,7 +413,7 @@ const Online = {
     const members = (mem.data || []).map(m => Object.assign({}, m, { r: this.gv2 ? (m.guild_role | 0) : (m.id === G.created_by ? 2 : 0), w: m.week_key === wk ? (m.week_lit | 0) : 0 }));
     members.sort((a, b) => b.r - a.r || b.w - a.w || b.level - a.level);
     if (!members.some(m => m.id === me)) { this.setMyGuild(null, 0); UI.toast("Vous ne faites plus partie de cette Constellation."); return this.renderGuildList(); }
-    this.gRoles = {}; for (const m of members) this.gRoles[m.id] = m.r;
+    this.gRoles = {}; this.gEcho = {}; for (const m of members) { this.gRoles[m.id] = m.r; if (m.is_echo) this.gEcho[m.id] = 1; }
     const myR = this.gRoles[me] || 0; this.setMyGuild(gid, myR);
     // Paliers de l'événement : récompense une fois par semaine et par joueur
     if (d.gw.week !== wk) d.gw = { week: wk, claimed: [] };
@@ -481,7 +514,7 @@ const Online = {
       if (myR === 2 && m.r === 1) acts.push(['down', 'Redevenir Étoile'], ['lead', 'Transmettre Étoile polaire']);
       acts.push(['kick', 'Exclure 24 h']);
     }
-    return `<li class="${m.id === me ? 'me' : ''}"><span class="nm">${esc(clean(m.name))}${m.id === me ? ' <em class="you">(vous)</em>' : ''}<small>niv. ${m.level} · ${m.w} ★ cette semaine</small></span>`
+    return `<li class="${m.id === me ? 'me' : ''}"><span class="nm tap" data-person="${m.id}">${esc(clean(m.name))}${echoTag(m)}${m.id === me ? ' <em class="you">(vous)</em>' : ''}<small>niv. ${m.level} · ${m.w} ★ cette semaine</small></span>`
       + (acts.length ? `<button class="btn ghost small more" data-more aria-label="Actions">⋯</button><div class="gact" hidden>${acts.map(([a, n]) => `<button class="btn ghost small${a === 'kick' ? ' danger' : ''}" data-act="${a}:${m.id}">${n}</button>`).join('')}</div>` : '')
       + `</li>`;
   },
@@ -491,7 +524,7 @@ const Online = {
     const el = document.createElement('p'), mine = m.user_id === this.uid(), muted = (Save.d.muted || []).includes(m.user_id);
     el.dataset.id = m.id; el.dataset.uid = m.user_id; el.className = mine ? 'mine' : muted ? 'muted' : '';
     const rk = (this.gRoles || {})[m.user_id] | 0;
-    el.innerHTML = muted ? `<i>Message masqué</i>` : `${rk ? `<i class="rk r${rk}" title="${GUILD_ROLES[rk].n}">${GUILD_ROLES[rk].ic}</i>` : ''}<b>${esc(clean(m.name))}</b> ${esc(clean(m.body))}`;
+    el.innerHTML = muted ? `<i>Message masqué</i>` : `${rk ? `<i class="rk r${rk}" title="${GUILD_ROLES[rk].n}">${GUILD_ROLES[rk].ic}</i>` : ''}<b>${esc(clean(m.name))}</b>${(this.gEcho || {})[m.user_id] ? echoTag({ is_echo: 1 }) : ''} ${esc(clean(m.body))}`;
     if (!mine) el.addEventListener('click', e => {
       e.stopPropagation();
       const L = Save.d.muted = Save.d.muted || [], i = L.indexOf(m.user_id);

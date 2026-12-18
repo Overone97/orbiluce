@@ -69,6 +69,7 @@
       <button id="bShop" class="btn ghost">Atelier</button>
       <button id="bJournal" class="btn ghost">Journal<span id="tJourDot" class="dot" hidden></span></button>
       <button id="bMissions" class="btn ghost">Missions<span id="tMissDot" class="dot"></span></button>
+      <button id="bContacts" class="btn ghost ico" aria-label="Contacts"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 11.5a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2Zm0 1.8c-3.3 0-6.5 1.7-6.5 4.3V20h13v-2.4c0-2.6-3.2-4.3-6.5-4.3Zm7.2-1.9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm.5 1.9c-.5 0-1 0-1.5.1 1.3.9 2.1 2.2 2.1 3.8V20h4.2v-2c0-2.4-2.5-4.7-4.8-4.7Z"/></svg><span id="tCoDot" class="dot" hidden></span></button>
       <button id="bSettings" class="btn ghost ico" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-.1-2.8 2-1.6-2-3.4-2.4.8-2.4-1.4L15.2 2.5h-4l-.5 2.5-2.4 1.4-2.4-.8-2 3.4 2 1.6v2.8l-2 1.6 2 3.4 2.4-.8 2.4 1.4.5 2.5h4l.5-2.5 2.4-1.4 2.4.8 2-3.4-2-1.6Z"/></svg></button>
     </div>
     <p class="meta"><i class="gem"></i> <b id="tDust">0</b> poussières d'étoile <span id="tStreak" class="streak" hidden></span> <span id="tOnline" class="onl"></span></p>
@@ -208,6 +209,13 @@
   </div>
 </section>
 
+<section id="sContacts" class="screen dim" hidden>
+  <div class="card">
+    <header><h2 id="coTitle">Contacts</h2><button class="close" data-close aria-label="Fermer">×</button></header>
+    <div id="coBody"></div>
+  </div>
+</section>
+
 <section id="sGuild" class="screen dim" hidden>
   <div class="card">
     <header><h2 id="guTitle">Constellations</h2><button class="close" data-close aria-label="Fermer">×</button></header>
@@ -246,10 +254,11 @@
       <li>Une étoile s'épuise pendant que vous tournez autour : repartez à temps.</li>
       <li>Évitez les trous noirs (les Silences) et les éclats, ne sortez pas du ciel.</li>
       <li>Les frôler sans les toucher rapporte un bonus : <b>Frôlé !</b></li>
+      <li>Les joueurs marqués <b>Écho</b> sont des Échos du Chœur : des joueurs animés par le jeu, pour qu'il y ait toujours quelqu'un à défier.</li>
     </ul>
     <p class="fine" id="stStats"></p>
     <button id="bReset" class="btn ghost small">Réinitialiser la progression</button>
-    <p class="fine">Orbiluce v1.2 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
+    <p class="fine">Orbiluce v1.3 · Graphismes, musique et sons générés par le code. Hors ligne, la progression reste sur cet appareil ; en ligne, voir la <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</p>
   </div>
 </section>
 

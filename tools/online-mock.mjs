@@ -2,9 +2,11 @@
 // Deux joueurs (A sur ordinateur, B sur iPhone) : compte invité, sauvegarde, classement, duel avec fantôme,
 // Constellation + chat, code de récupération, suppression de compte.
 import { chromium, devices } from 'playwright';
+import { createHash } from 'crypto';
+const require_md5 = id => createHash('md5').update(id).digest('hex').slice(0, 6).toUpperCase();
 const BASE = process.argv[2] || 'http://localhost:8080/';
 const SB = 'https://mock.supabase.co';
-const db = { profiles: [], saves: [], scores: [], duels: [], guilds: [], guild_stats: [], messages: [], recovery: [] };
+const db = { profiles: [], saves: [], scores: [], duels: [], guilds: [], guild_stats: [], messages: [], recovery: [], friends: [], blocks: [], dms: [] };
 const pk = { profiles: ['id'], saves: ['user_id'], scores: ['user_id', 'day'], guild_stats: ['guild_id', 'week'], recovery: ['user_id'] };
 let seq = 1; const uuid = () => `00000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 const users = {}; const sockets = [];
@@ -13,9 +15,27 @@ const jwt = u => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, role: 
 const uidOf = req => { const a = req.headers()['authorization'] || ''; const t = a.split(' ')[1] || ''; try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url')).sub; } catch (e) { return null; } };
 const errors = [];
 
+// Filtres PostgREST : or=(...), and(...), eq, neq, gt, is, in, not.is.null
+function cond(r, k, v) {
+  const [op, ...rest] = v.split('.'); const val = rest.join('.'), x = r[k];
+  if (op === 'eq') return String(x) === val;
+  if (op === 'neq') return String(x) !== val;
+  if (op === 'gt') return Number(x) > Number(val);
+  if (op === 'is') return x === null || x === undefined;
+  if (op === 'in') return val.replace(/^\(|\)$/g, '').split(',').map(t => t.replace(/"/g, '')).includes(String(x));
+  if (op === 'not' && val === 'is.null') return x !== null && x !== undefined;
+  return true;
+}
+function splitTop(str) { const out = []; let d = 0, cur = ''; for (const ch of str) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; }
+function evalExpr(r, e) {
+  const m = /^(and|or)\((.*)\)$/.exec(e);
+  if (m) { const parts = splitTop(m[2]).map(x => evalExpr(r, x)); return m[1] === 'and' ? parts.every(Boolean) : parts.some(Boolean); }
+  const i = e.indexOf('.'); return cond(r, e.slice(0, i), e.slice(i + 1));
+}
 function filt(rows, params) {
   let out = rows;
   for (const [k, v] of params) {
+    if (k === 'or' || k === 'and') { out = out.filter(r => evalExpr(r, `${k}${v}`)); continue; }
     if (['select', 'order', 'limit', 'on_conflict', 'columns'].includes(k)) continue;
     const [op, ...rest] = v.split('.'); const val = rest.join('.');
     out = out.filter(r => {
@@ -24,6 +44,7 @@ function filt(rows, params) {
       if (op === 'is') return x === null || x === undefined;
       if (op === 'neq') return String(x) !== val;
       if (op === 'gt') return Number(x) > Number(val);
+      if (op === 'in') return val.replace(/^\(|\)$/g, '').split(',').map(t => t.replace(/"/g, '')).includes(String(x));
       if (op === 'not' && val === 'is.null') return x !== null && x !== undefined;
       return true;
     });
@@ -34,7 +55,7 @@ function filt(rows, params) {
   return out;
 }
 const now = () => new Date().toISOString();
-const prof = u => { let p = db.profiles.find(x => x.id === u); if (!p) db.profiles.push(p = { id: u, name: 'Luce', level: 1 }); for (const [k, v] of Object.entries({ guild_id: null, guild_role: 0, week_lit: 0, week_key: 0, joined_at: null, duel_pts: 0, duel_w: 0, duel_l: 0 })) if (!(k in p)) p[k] = v; return p; };
+const prof = u => { let p = db.profiles.find(x => x.id === u); if (!p) db.profiles.push(p = { id: u, name: 'Luce', level: 1 }); if (!p.code) p.code = require_md5(u); for (const [k, v] of Object.entries({ guild_id: null, guild_role: 0, week_lit: 0, week_key: 0, joined_at: null, duel_pts: 0, duel_w: 0, duel_l: 0 })) if (!(k in p)) p[k] = v; return p; };
 const ensureLead = g => {
   const M = db.profiles.filter(p => p.guild_id === g);
   if (!M.length) { db.guilds = db.guilds.filter(x => x.id !== g); return; }
@@ -42,6 +63,7 @@ const ensureLead = g => {
   M.sort((a, b) => b.guild_role - a.guild_role || b.level - a.level)[0].guild_role = 2;
 };
 const kicks = [];
+const areFriends = (x, y) => db.friends.some(f => f.status === 'ok' && ((f.a === x && f.b === y) || (f.a === y && f.b === x))) && !db.blocks.some(b => (b.user_id === x && b.blocked === y) || (b.user_id === y && b.blocked === x));
 const TIER_P = [0, 100, 250, 450, 700, 1000, 1400], tierOf = p => TIER_P.filter(x => p >= x).length - 1;
 const duelApply = (u, won, oppPts) => {
   const me = prof(u), before = me.duel_pts, t = tierOf(before), ot = tierOf(oppPts || 0);
@@ -50,6 +72,19 @@ const duelApply = (u, won, oppPts) => {
   return { before, after, delta: after - before, tier_before: t, tier_after: tierOf(after) };
 };
 const rpc = {
+  add_friend(u, { target }) {
+    if (!target || target === u) return 'self'; if (!db.profiles.some(p => p.id === target)) return 'unknown';
+    if (db.blocks.some(b => (b.user_id === u && b.blocked === target) || (b.user_id === target && b.blocked === u))) return 'blocked';
+    const mine = db.friends.find(f => f.a === u && f.b === target); if (mine) return mine.status === 'ok' ? 'ok' : 'pending';
+    const rev = db.friends.find(f => f.a === target && f.b === u); if (rev) { rev.status = 'ok'; return 'ok'; }
+    db.friends.push({ a: u, b: target, status: 'pending', created_at: now() }); return 'sent';
+  },
+  add_friend_code(u, { c }) { const p = db.profiles.find(x => prof(x.id).code === c.toUpperCase() && x.id !== u); if (!p) return { res: 'unknown' }; return { res: rpc.add_friend(u, { target: p.id }), id: p.id, name: p.name }; },
+  remove_friend(u, { target }) { db.friends = db.friends.filter(f => !((f.a === u && f.b === target) || (f.a === target && f.b === u))); return null; },
+  block_user(u, { target }) { rpc.remove_friend(u, { target }); db.blocks.push({ user_id: u, blocked: target }); return null; },
+  unblock_user(u, { target }) { db.blocks = db.blocks.filter(b => !(b.user_id === u && b.blocked === target)); return null; },
+  mark_dms_seen(u, { other }) { for (const m of db.dms) if (m.recipient === u && m.sender === other) m.seen = true; return null; },
+  take_duel_id(u, { duel }) { const d = db.duels.find(x => x.id === duel && x.target === u && x.status === 'open'); if (!d) return null; Object.assign(d, { status: 'taken', opponent: u, taken_at: now(), opponent_name: prof(u).name }); return d; },
   leave_guild(u) { const p = prof(u), g = p.guild_id; if (!g) return null; Object.assign(p, { guild_id: null, guild_role: 0, week_lit: 0 }); ensureLead(g); return null; },
   join_guild(u, { g }) {
     const p = prof(u); if (!db.guilds.some(x => x.id === g)) return 'gone'; if (p.guild_id === g) return 'ok';
@@ -79,7 +114,7 @@ const rpc = {
     const g = db.guilds.find(x => x.id === me.guild_id); g.motto = m.slice(0, 80); if (me.guild_role === 2 && /^#[0-9a-f]{6}$/i.test(c)) g.color = c; return 'ok';
   },
   take_duel(u) {
-    const d = db.duels.filter(x => x.challenger !== u && x.status === 'open').sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0];
+    const d = db.duels.filter(x => x.challenger !== u && x.status === 'open' && !x.target).sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0];
     if (!d) return null;
     Object.assign(d, { status: 'taken', opponent: u, taken_at: now(), opponent_name: (db.profiles.find(p => p.id === u) || {}).name });
     return d;
@@ -87,6 +122,7 @@ const rpc = {
   finish_duel_ranked(u, { duel, score }) {
     const d = db.duels.find(x => x.id === duel && x.opponent === u && x.status === 'taken'); if (!d) return null;
     Object.assign(d, { o_score: score, status: 'done' });
+    if (d.target) return { friendly: true };
     const cp = prof(d.challenger).duel_pts, op = prof(u).duel_pts;
     const me = duelApply(u, d.o_score > d.c_score, cp); duelApply(d.challenger, d.c_score >= d.o_score, op); return me;
   },
@@ -115,6 +151,12 @@ function broadcast(rec) {
   }
 }
 
+function broadcastDm(rec) {
+  for (const s of sockets) for (const sub of s.subs) {
+    if (sub.rcpt !== rec.recipient) continue;
+    s.send(sub.topic, 'postgres_changes', { ids: [sub.id], data: { type: 'INSERT', schema: 'public', table: 'dms', commit_timestamp: now(), record: rec, columns: [], errors: null } }, null, sub.joinRef);
+  }
+}
 async function handle(route) {
   const req = route.request(), url = new URL(req.url()), path = url.pathname, m = req.method();
   const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }, body: body === undefined ? '' : JSON.stringify(body) });
@@ -135,9 +177,13 @@ async function handle(route) {
   const pref = req.headers()['prefer'] || '';
   let res;
   if (m === 'GET') {
+    if (tbl === 'profiles') db.profiles.forEach(r => prof(r.id));
     res = filt(db[tbl], P);
     if (tbl === 'messages') { const g = (db.profiles.find(p => p.id === u) || {}).guild_id; res = res.filter(r => r.guild_id === g); }
     if (tbl === 'saves') res = res.filter(r => r.user_id === u);
+    if (tbl === 'friends') res = res.filter(r => r.a === u || r.b === u);
+    if (tbl === 'blocks') res = res.filter(r => r.user_id === u);
+    if (tbl === 'dms') res = res.filter(r => r.sender === u || r.recipient === u);
     res = res.map(r => ({ ...r }));
   } else if (m === 'POST') {
     const rows = (Array.isArray(body) ? body : [body]).map(r => ({ ...r }));
@@ -146,12 +192,14 @@ async function handle(route) {
       if (tbl === 'duels') Object.assign(r, { id: r.id || uuid(), status: 'open', created_at: now() });
       if (tbl === 'guilds') { if (db.guilds.some(g => g.name === r.name)) return json({ message: 'duplicate key value violates unique constraint', code: '23505' }, 409); Object.assign(r, { id: uuid(), created_at: now() }); }
       if (tbl === 'messages') Object.assign(r, { id: seq++, created_at: now() });
+      if (tbl === 'dms') { if (r.sender !== u || !areFriends(r.sender, r.recipient)) return json({ message: 'new row violates row-level security policy', code: '42501' }, 403); Object.assign(r, { id: seq++, seen: false, created_at: now() }); }
+      if (tbl === 'duels' && r.target && !areFriends(u, r.target)) return json({ message: 'new row violates row-level security policy', code: '42501' }, 403);
       const keys = pk[tbl];
       const ex = keys && db[tbl].find(x => keys.every(k => String(x[k]) === String(r[k])));
-      if (tbl === 'profiles') { for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at', 'duel_pts', 'duel_w', 'duel_l']) delete r[k]; const tg = ex || prof(r.id); Object.assign(tg, r); res.push(tg); continue; }
+      if (tbl === 'profiles') { for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at', 'duel_pts', 'duel_w', 'duel_l', 'code']) delete r[k]; const tg = ex || prof(r.id); Object.assign(tg, r); res.push(tg); continue; }
       if (ex && pref.includes('merge-duplicates')) { Object.assign(ex, r); res.push(ex); }
       else if (ex) return json({ message: 'duplicate', code: '23505' }, 409);
-      else { db[tbl].push(r); res.push(r); if (tbl === 'messages') broadcast(r); }
+      else { db[tbl].push(r); res.push(r); if (tbl === 'messages') broadcast(r); if (tbl === 'dms') broadcastDm(r); }
     }
   } else if (m === 'PATCH') {
     res = filt(db[tbl], P); const b2 = { ...body }; if (tbl === 'profiles') for (const k of ['guild_id', 'guild_role', 'week_lit', 'week_key', 'joined_at', 'duel_pts', 'duel_w', 'duel_l']) delete b2[k]; for (const r of res) Object.assign(r, b2);
@@ -175,7 +223,7 @@ async function player(name, opts, q = '') {
       const [joinRef, ref, topic, event, payload] = arr ? m : [m.join_ref, m.ref, m.topic, m.event, m.payload];
       if (event === 'phx_join') {
         const pc = ((payload.config || {}).postgres_changes || []).map((c, i) => ({ id: 100 + i, ...c }));
-        for (const c of pc) { const g = /guild_id=eq\.(.*)/.exec(c.filter || ''); if (g) s.subs.push({ id: c.id, gid: g[1], topic, joinRef }); }
+        for (const c of pc) { const g = /guild_id=eq\.(.*)/.exec(c.filter || ''); if (g) s.subs.push({ id: c.id, gid: g[1], topic, joinRef }); const rc = /recipient=eq\.(.*)/.exec(c.filter || ''); if (rc) s.subs.push({ id: c.id, rcpt: rc[1], topic, joinRef }); }
         s.send(topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } }, ref, joinRef);
       } else s.send(topic, 'phx_reply', { status: 'ok', response: {} }, ref, joinRef);
     });
@@ -324,6 +372,52 @@ await playDuel(C.page, 60); await C.page.waitForTimeout(1500);
 await C.page.click('#bShare'); await C.page.waitForTimeout(300);
 log('C share:', await C.page.textContent('#bShare'), '|', await C.page.evaluate(() => navigator.clipboard.readText()));
 await C.page.click('#bMenu');
+
+// Contacts : D ajoute C par code ; C accepte ; ils discutent en direct ; C défie D ; D relève ; E arrive par lien ?ami=
+await D.page.tap('#sGuild [data-close]').catch(() => {}); await D.page.evaluate(() => (window.__orbiluce.UI.closeOverlays(), window.__orbiluce.UI.show('sTitle')));
+await D.page.evaluate(() => window.__orbiluce.UI.refreshTitle()); await D.page.waitForTimeout(300);
+await D.page.tap('#bContacts'); await D.page.waitForTimeout(1200);
+const cCode = prof(db.profiles.find(p => p.name === 'Astra' && db.saves.some(x => x.user_id === p.id) && p.id === db.recovery[0].user_id).id).code;
+await D.page.fill('#coCode', cCode.toLowerCase()); await D.page.tap('#bCoAdd'); await D.page.waitForTimeout(1000);
+log('D add C:', await D.page.textContent('#coMsg'), '| D rank line on friendly:', '', '| friends:', JSON.stringify(db.friends.map(f => f.status)));
+await C.page.evaluate(() => { (window.__orbiluce.UI.closeOverlays(), window.__orbiluce.UI.show('sTitle')); window.__orbiluce.Online().badges(true); }); await C.page.waitForTimeout(1200);
+log('C contacts dot:', await C.page.isVisible('#tCoDot'));
+await C.page.click('#bContacts'); await C.page.waitForTimeout(1200);
+await C.page.click('[data-acc]'); await C.page.waitForTimeout(1200);
+log('C friends list:', (await C.page.textContent('#coBody')).replace(/\s+/g, ' ').slice(0, 160));
+await C.page.click('[data-chat]'); await D.page.waitForTimeout(300);
+await D.page.tap('[data-back]').catch(() => {}); await D.page.evaluate(() => window.__orbiluce.Contacts ? 0 : 0);
+await D.page.evaluate(() => (window.__orbiluce.UI.closeOverlays(), window.__orbiluce.UI.show('sTitle'))); await D.page.tap('#bContacts'); await D.page.waitForTimeout(1200);
+await D.page.tap('[data-chat]'); await D.page.waitForTimeout(1200);
+await C.page.fill('#coMsgIn', 'Salut Dune, on fait un duel ?'); await C.page.press('#coMsgIn', 'Enter'); await C.page.waitForTimeout(1200);
+log('D sees DM live:', await D.page.textContent('#coChat'));
+await D.page.fill('#coMsgIn', 'Carrément !'); await D.page.tap('#coForm button'); await D.page.waitForTimeout(1000);
+log('C sees DM live:', await C.page.textContent('#coChat'));
+await D.page.screenshot({ path: '/tmp/shots/on-dm-D.png' });
+// Fiche + défi direct
+await C.page.click('#bCoFiche'); await C.page.waitForTimeout(1000);
+log('C sees D card:', (await C.page.textContent('#coBody')).replace(/\s+/g, ' ').slice(0, 220));
+await C.page.screenshot({ path: '/tmp/shots/on-card-C.png' });
+await C.page.click('#bPDuel'); await C.page.waitForTimeout(800);
+const rc = await playDuel(C.page, 120); await C.page.waitForTimeout(1500);
+log('C direct duel:', await C.page.textContent('#oKicker'), '| duel target:', db.duels.filter(d => d.target).length);
+await C.page.click('#bMenu');
+await D.page.evaluate(() => { (window.__orbiluce.UI.closeOverlays(), window.__orbiluce.UI.show('sTitle')); window.__orbiluce.Online().badges(true); }); await D.page.waitForTimeout(1200);
+log('D title duel text:', await D.page.textContent('#tDuel'));
+await D.page.tap('#bDuel'); await D.page.waitForTimeout(1200);
+await D.page.tap('[data-take]'); await D.page.waitForTimeout(1200);
+log('D hud:', await D.page.textContent('#hProg'));
+await playDuel(D.page, 200); await D.page.waitForTimeout(1800);
+log('D result:', await D.page.textContent('#oKicker'), '| rank line:', await D.page.textContent('#oRank'), '| D pts:', prof(db.profiles.find(p => p.name === 'Dune').id).duel_pts);
+await D.page.tap('#bMenu');
+// Lien d'ami
+const E = await player('Eko', devices['iPhone 13'], '?ami=' + cCode);
+await E.page.tap('#bOnYes'); await E.page.waitForTimeout(2500);
+log('E after link:', await E.page.isVisible('#sContacts'), '| friends:', db.friends.length, JSON.stringify(db.friends.map(f => f.status)));
+// Bloquer : D bloque C, C ne peut plus écrire
+await D.page.evaluate(() => (window.__orbiluce.UI.closeOverlays(), window.__orbiluce.UI.show('sTitle'))); await D.page.tap('#bContacts'); await D.page.waitForTimeout(1000);
+await D.page.tap('#coBody [data-person]'); await D.page.waitForTimeout(1000); await D.page.tap('#bPBlock'); await D.page.tap('#bPBlock'); await D.page.waitForTimeout(1000);
+log('blocks:', db.blocks.length, '| friends ok:', db.friends.filter(f => f.status === 'ok').length);
 
 // Suppression du compte de B
 await B.page.tap('#sGuild [data-close]'); await B.page.tap('#bProfile'); await B.page.waitForTimeout(400);
