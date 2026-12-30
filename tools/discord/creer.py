@@ -1,0 +1,180 @@
+"""Construit le Discord de Bamboo Brigade avec un bot officiel. Peut être relancé sans rien doubler.
+Le jeton vient du secret DISCORD_BOT_TOKEN. Le lien d'invitation n'est jamais écrit dans le journal (dépôt public)."""
+import base64, json, os, pathlib, sys, time, urllib.error, urllib.request
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import textes as T
+
+API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
+TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+RATES = []
+
+class Erreur(Exception): pass
+
+def api(m, path, body=None):
+    for _ in range(8):
+        req = urllib.request.Request(API + path, method=m,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Authorization": "Bot " + TOKEN, "Content-Type": "application/json",
+                     "User-Agent": "DiscordBot (https://discord.com, 1.0)"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = r.read(); return json.loads(d) if d else None
+        except urllib.error.HTTPError as e:
+            d = e.read().decode(errors="replace")
+            if e.code == 429:
+                time.sleep(float(json.loads(d).get("retry_after", 2)) + .3); continue
+            if e.code >= 500: time.sleep(2); continue
+            raise Erreur(f"{m} {path.split('?')[0]} : {e.code} {d[:500]}")
+    raise Erreur(f"{m} {path} : trop d'essais")
+
+def essai(nom, f):
+    """Étape de confort : un échec est signalé sans arrêter le reste."""
+    try: r = f(); print("ok     ", nom); return r
+    except Erreur as e: RATES.append(nom); print("RATÉ   ", nom, "|", e); return None
+
+def bits(*n): return str(sum(1 << i for i in n))
+VOIR, ECRIRE, HIST, REAGIR, LIENS, FICHIERS = 10, 11, 16, 6, 14, 15
+FILS, FILS_PUB = 38, 35
+MEMBRE = bits(VOIR, ECRIRE, HIST, REAGIR, LIENS, FICHIERS, FILS, FILS_PUB, 18, 20, 21, 25, 26, 31, 37, 9, 46, 49)
+MODO = bits(1, 2, 13, 27, 34, 40, 51, 7, 22, 24)
+
+def main():
+    if not TOKEN: sys.exit("::error::Le secret DISCORD_BOT_TOKEN manque.")
+    moi = api("GET", "/users/@me")
+    guildes = api("GET", "/users/@me/guilds")
+    if len(guildes) != 1: sys.exit(f"::error::Le bot doit être dans un seul serveur, il est dans {len(guildes)}.")
+    G = guildes[0]["id"]; g = api("GET", f"/guilds/{G}")
+
+    # Rôles
+    api("PATCH", f"/guilds/{G}/roles/{G}", {"permissions": MEMBRE})
+    roles = {r["name"]: r["id"] for r in api("GET", f"/guilds/{G}/roles")}
+    def role(nom, couleur, perms="0", separe=False):
+        if nom not in roles:
+            roles[nom] = api("POST", f"/guilds/{G}/roles", {"name": nom, "color": couleur, "permissions": perms, "hoist": separe})["id"]
+        return roles[nom]
+    r_crea = role("👑 Créateur", 0xF5B921, bits(3), True)
+    r_modo = role("🛡️ Modérateur", 0x3D8BFF, MODO, True)
+    r_test = role("🐼 Testeur alpha", 0x3FB56B, separe=True)
+    r_ios, r_and, r_pc = role("📱 iPhone", 0x9AA5B1), role("🤖 Android", 0x8BC34A), role("💻 PC", 0x7E6BD6)
+    api("PUT", f"/guilds/{G}/members/{g['owner_id']}/roles/{r_crea}")
+    print("ok      rôles, propriétaire admin")
+
+    # Salons
+    exist = api("GET", f"/guilds/{G}/channels")
+    avant = [c for c in exist]
+    ids = {}
+    def droits(acces):
+        if acces == "prive":
+            return [{"id": G, "type": 0, "deny": bits(VOIR), "allow": "0"}, {"id": r_modo, "type": 0, "allow": bits(VOIR), "deny": "0"}]
+        if acces == "lecture":
+            return [{"id": G, "type": 0, "deny": bits(ECRIRE, FILS_PUB, FILS), "allow": "0"}]
+        return []
+    def salon(nom, typ, parent=None, acces="libre", sujet=None, extra=None):
+        for c in exist:
+            if c["name"] == nom and c.get("parent_id") == parent: return c["id"]
+        b = {"name": nom, "type": typ, "permission_overwrites": droits(acces)}
+        if parent: b["parent_id"] = parent
+        if sujet: b["topic"] = sujet
+        c = api("POST", f"/guilds/{G}/channels", {**b, **(extra or {})}); exist.append(c); return c["id"]
+    cats = [(salon(n, 4, acces="prive" if "ÉQUIPE" in n else "libre"), l) for n, l in T.CATEGORIES]
+    def pose(types):
+        for cat, liste in cats:
+            for cle, nom, typ, acces, sujet in liste:
+                if typ in types:
+                    ex = {"available_tags": [{"name": a, "emoji_name": e} for a, e in T.ETIQUETTES[cle]],
+                          "default_reaction_emoji": {"emoji_name": "👍"}} if typ == "forum" else None
+                    n = {"texte": 0, "vocal": 2, "annonce": 5, "forum": 15}[typ]
+                    ids[cle] = salon(nom, n, cat, acces, sujet, ex)
+    pose(("texte", "vocal"))
+
+    # Mode communauté : page de règlement officielle, annonces, forums
+    def communaute():
+        api("PATCH", f"/guilds/{G}", {"features": sorted(set(g["features"]) | {"COMMUNITY"}), "verification_level": max(1, g["verification_level"]),
+            "explicit_content_filter": 2, "default_message_notifications": 1, "preferred_locale": "fr",
+            "rules_channel_id": ids["reglement"], "public_updates_channel_id": ids["equipe"]})
+    essai("mode communauté", communaute)
+    for t in ("annonce", "forum"):
+        if essai(f"salons {t}", lambda: pose((t,)) or True) is None:
+            for cat, liste in cats:   # repli : salon texte ordinaire
+                for cle, nom, typ, acces, sujet in liste:
+                    if typ == t: ids[cle] = salon(nom, 0, cat, acces, sujet)
+    # Même ordre que dans textes.py
+    essai("ordre des salons", lambda: api("PATCH", f"/guilds/{G}/channels",
+        [{"id": c, "position": i} for i, (c, _) in enumerate(cats)] +
+        [{"id": ids[l[0]], "position": i} for _, li in cats for i, l in enumerate(li)]))
+    print("ok      salons :", len(ids))
+
+    # Nom et image
+    icone = pathlib.Path(__file__).with_name("icone.png")
+    essai("nom et image", lambda: api("PATCH", f"/guilds/{G}", {"name": "Bamboo Brigade",
+        "icon": "data:image/png;base64," + base64.b64encode(icone.read_bytes()).decode()}))
+
+    # Textes
+    types = {c["id"]: c["type"] for c in api("GET", f"/guilds/{G}/channels")}
+    liens = {k: f"<#{v}>" for k, v in ids.items()}
+    def remplir(s, **p):
+        for k, v in {**liens, **p}.items(): s = s.replace("{" + k + "}", v)
+        assert len(s) <= 2000, "texte trop long"
+        return s
+    def message(cle, s):
+        c = ids[cle]; b = {"content": s, "allowed_mentions": {"parse": []}, "flags": 4}
+        for m in api("GET", f"/channels/{c}/messages?limit=100"):
+            if m["author"]["id"] == moi["id"] and m["type"] == 0:
+                return api("PATCH", f"/channels/{c}/messages/{m['id']}", b)
+        m = api("POST", f"/channels/{c}/messages", b)
+        essai(f"épingle {cle}", lambda: api("PUT", f"/channels/{c}/messages/pins/{m['id']}"))
+        return m
+    for cle, s in T.MESSAGES.items(): message(cle, remplir(s))
+    actifs = api("GET", f"/guilds/{G}/threads/active")["threads"]
+    for cle, (titre, s) in T.FORUMS.items():
+        if types[ids[cle]] != 15: message(cle, remplir(s)); continue
+        if any(t["parent_id"] == ids[cle] and t["name"] == titre for t in actifs): continue
+        t = api("POST", f"/channels/{ids[cle]}/threads", {"name": titre, "auto_archive_duration": 10080,
+            "message": {"content": remplir(s), "allowed_mentions": {"parse": []}}})
+        essai(f"épingle forum {cle}", lambda: api("PATCH", f"/channels/{t['id']}", {"flags": 2}))
+    print("ok      textes")
+
+    # Questions à l'arrivée : téléphone du joueur, rôle Testeur en secours du lien
+    def accueil():
+        if api("GET", f"/guilds/{G}/onboarding").get("enabled"): return True
+        opt = [("iPhone", "📱", r_ios), ("Android", "🤖", r_and), ("PC", "💻", r_pc)]
+        defaut = [ids[k] for k in ("bienvenue", "reglement", "annonces", "tester", "discussion", "presentation", "captures", "amis", "bugs", "idees", "avis", "aide")]
+        api("PUT", f"/guilds/{G}/onboarding", {"enabled": True, "mode": 0, "default_channel_ids": defaut, "prompts": [{
+            "id": "1", "type": 0, "title": "Tu joues sur quoi ?", "single_select": False, "required": True, "in_onboarding": True,
+            "options": [{"id": str(i + 2), "title": n, "description": "", "emoji_name": e, "channel_ids": [], "role_ids": [r, r_test]}
+                        for i, (n, e, r) in enumerate(opt)]}]})
+        return True
+    essai("questions d'arrivée", accueil)
+    essai("écran de bienvenue", lambda: api("PATCH", f"/guilds/{G}/welcome-screen", {"enabled": True,
+        "description": "Le serveur des premiers testeurs de Bamboo Brigade : Idle Panda.",
+        "welcome_channels": [{"channel_id": ids[k], "description": d, "emoji_name": e} for k, d, e in (
+            ("reglement", "Lis les règles", "📜"), ("tester", "Installe le jeu", "🎮"),
+            ("presentation", "Dis bonjour", "🙋"), ("bugs", "Signale un bug", "🐞"))]}))
+    def automod():
+        deja = {r["trigger_type"] for r in api("GET", f"/guilds/{G}/auto-moderation/rules")}
+        base = {"event_type": 1, "enabled": True, "actions": [{"type": 1}], "exempt_roles": [r_crea, r_modo]}
+        for typ, nom, meta in ((4, "Insultes et contenu sexuel", {"presets": [2, 3]}), (3, "Spam", {}), (5, "Trop de mentions", {"mention_total_limit": 6})):
+            if typ not in deja: api("POST", f"/guilds/{G}/auto-moderation/rules", {**base, "name": nom, "trigger_type": typ, "trigger_metadata": meta})
+    essai("modération automatique", automod)
+
+    # Lien d'invitation, montré seulement dans le salon de l'équipe
+    inv = next((i["code"] for i in api("GET", f"/guilds/{G}/invites")
+                if i.get("max_age") == 0 and (i.get("inviter") or {}).get("id") == moi["id"]), None)
+    if not inv:
+        b = {"max_age": 0, "max_uses": 0, "unique": True}
+        i = essai("lien avec rôle Testeur", lambda: api("POST", f"/channels/{ids['bienvenue']}/invites", {**b, "role_ids": [r_test]}))
+        inv = (i or api("POST", f"/channels/{ids['bienvenue']}/invites", b))["code"]
+    message("equipe", remplir(T.EQUIPE, invitation="https://discord.gg/" + inv))
+    print("ok      lien d'invitation posé dans le salon équipe")
+
+    # Salons créés d'office par Discord : retirés seulement s'ils sont vides
+    for c in sorted(avant, key=lambda c: c["type"] == 4):
+        if c["name"].lower() not in ("général", "general", "salons textuels", "salons vocaux", "text channels", "voice channels"): continue
+        if c["type"] == 0 and any(m["type"] == 0 for m in api("GET", f"/channels/{c['id']}/messages?limit=20")): continue
+        if c["type"] == 4 and any(x.get("parent_id") == c["id"] for x in api("GET", f"/guilds/{G}/channels")): continue
+        essai("retrait du salon vide " + c["name"], lambda: api("DELETE", f"/channels/{c['id']}"))
+    print("FINI. Étapes ratées :", ", ".join(RATES) or "aucune")
+
+if __name__ == "__main__":
+    try: main()
+    except Erreur as e: sys.exit(f"::error::{e}")

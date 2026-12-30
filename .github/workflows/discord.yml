@@ -1,0 +1,16 @@
+# Construit ou met à jour le Discord de Bamboo Brigade (tools/discord).
+# Secret requis : DISCORD_BOT_TOKEN. Se lance quand tools/discord/lancer.txt change.
+name: Discord Bamboo Brigade
+on:
+  push:
+    paths: ['tools/discord/lancer.txt']
+permissions: { contents: read }
+concurrency: { group: discord, cancel-in-progress: false }
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/discord/creer.py
+        env: { DISCORD_BOT_TOKEN: '${{ secrets.DISCORD_BOT_TOKEN }}' }
