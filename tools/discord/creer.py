@@ -41,7 +41,11 @@ MODO = bits(1, 2, 13, 27, 34, 40, 51, 7, 22, 24)
 def main():
     if not TOKEN: sys.exit("::error::Le secret DISCORD_BOT_TOKEN manque.")
     moi = api("GET", "/users/@me")
-    guildes = api("GET", "/users/@me/guilds")
+    print("ok      jeton accepté", flush=True)
+    for _ in range(int(os.environ.get("ATTENTE", "150"))):   # laisse le temps d'inviter le bot (25 min)
+        guildes = api("GET", "/users/@me/guilds")
+        if guildes: break
+        time.sleep(10)
     if len(guildes) != 1: sys.exit(f"::error::Le bot doit être dans un seul serveur, il est dans {len(guildes)}.")
     G = guildes[0]["id"]; g = api("GET", f"/guilds/{G}")
 

@@ -9,8 +9,8 @@ concurrency: { group: discord, cancel-in-progress: false }
 jobs:
   creer:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/discord/creer.py
+      - run: python3 -u tools/discord/creer.py
         env: { DISCORD_BOT_TOKEN: '${{ secrets.DISCORD_BOT_TOKEN }}' }
