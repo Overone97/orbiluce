@@ -5,7 +5,20 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import textes as T
 
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
-TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+TOKEN = "".join(os.environ.get("DISCORD_BOT_TOKEN", "").split()).strip("\"'`").removeprefix("Bot")
+APP = "1587753477717622886"   # identifiant public de l'application Pousse
+
+def forme(t):
+    """Dit quel genre de valeur a été collé, sans jamais la montrer."""
+    p = t.split(".")
+    if len(p) == 3:
+        try: i = base64.urlsafe_b64decode(p[0] + "=" * (-len(p[0]) % 4)).decode()
+        except Exception: i = ""
+        return "jeton de Pousse, mais périmé ou incomplet" if i == APP else "jeton d'une autre application ou abîmé"
+    if t.isdigit(): return "un identifiant, pas un jeton"
+    if len(t) == 64 and all(c in "0123456789abcdef" for c in t.lower()): return "la clé publique, pas le jeton"
+    if len(t) == 32: return "probablement le Client Secret, pas le jeton"
+    return "pas un jeton de bot (il doit contenir deux points)"
 RATES = []
 
 class Erreur(Exception): pass
@@ -40,7 +53,8 @@ MODO = bits(1, 2, 13, 27, 34, 40, 51, 7, 22, 24)
 
 def main():
     if not TOKEN: sys.exit("::error::Le secret DISCORD_BOT_TOKEN manque.")
-    moi = api("GET", "/users/@me")
+    try: moi = api("GET", "/users/@me")
+    except Erreur as e: sys.exit(f"::error::Jeton refusé : {forme(TOKEN)}. {e}")
     print("ok      jeton accepté", flush=True)
     for _ in range(int(os.environ.get("ATTENTE", "150"))):   # laisse le temps d'inviter le bot (25 min)
         guildes = api("GET", "/users/@me/guilds")
