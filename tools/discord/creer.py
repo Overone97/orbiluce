@@ -51,6 +51,22 @@ FILS, FILS_PUB = 38, 35
 MEMBRE = bits(VOIR, ECRIRE, HIST, REAGIR, LIENS, FICHIERS, FILS, FILS_PUB, 18, 20, 21, 25, 26, 31, 37, 9, 46, 49)
 MODO = bits(1, 2, 13, 27, 34, 40, 51, 7, 22, 24)
 
+def controle(G, ids, bot):
+    """Relit le vrai serveur et dit ce qu'un visiteur y trouverait."""
+    g = api("GET", f"/guilds/{G}"); ch = api("GET", f"/guilds/{G}/channels")
+    rs = {r["id"]: r for r in api("GET", f"/guilds/{G}/roles")}
+    al = api("GET", f"/guilds/{G}/members/{g['owner_id']}")
+    print("ok      contrôle : propriétaire =", "un humain" if g["owner_id"] != bot else "LE BOT",
+          "| rôles :", ", ".join(rs[r]["name"] for r in al["roles"]))
+    for cat in sorted((c for c in ch if c["type"] == 4), key=lambda c: c["position"]):
+        for c in sorted((c for c in ch if c.get("parent_id") == cat["id"]), key=lambda c: (c["type"] == 2, c["position"])):
+            d = next((int(o["deny"]) for o in c["permission_overwrites"] if o["id"] == G), 0)
+            print("ok     ", cat["name"], "/", c["name"], "| type", c["type"], "|", "caché" if d >> VOIR & 1 else "lecture seule" if d >> ECRIRE & 1 else "ouvert")
+    print("ok      hors catégorie :", [c["name"] for c in ch if c["type"] != 4 and not c.get("parent_id")])
+    i = [x for x in api("GET", f"/guilds/{G}/invites") if x.get("max_age") == 0]
+    print("ok      invitations sans fin :", len(i), "| rôles donnés :", [r.get("name") for x in i for r in x.get("roles", [])])
+    print("ok      questions actives :", api("GET", f"/guilds/{G}/onboarding")["enabled"], "| règlement :", g["rules_channel_id"] == ids["reglement"], "| image :", bool(g["icon"]))
+
 def main():
     if not TOKEN: sys.exit("::error::Le secret DISCORD_BOT_TOKEN manque.")
     try: moi = api("GET", "/users/@me")
@@ -191,6 +207,7 @@ def main():
         if c["type"] == 0 and any(m["type"] == 0 for m in api("GET", f"/channels/{c['id']}/messages?limit=20")): continue
         if c["type"] == 4 and any(x.get("parent_id") == c["id"] for x in api("GET", f"/guilds/{G}/channels")): continue
         essai("retrait du salon vide " + c["name"], lambda: api("DELETE", f"/channels/{c['id']}"))
+    controle(G, ids, moi["id"])
     print("FINI. Étapes ratées :", ", ".join(RATES) or "aucune")
 
 if __name__ == "__main__":
