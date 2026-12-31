@@ -20,6 +20,7 @@ const L={'armes-tableau':table,
 'b-armes':ban('Les armes','Choisir, fusionner, collectionner','ov_foret','50% 62%',[['p_samourai',690,8,285],['w_dragon_10',560,20,120]]),
 'b-progresser':ban('Bien progresser','Les conseils qui comptent vraiment','ov_foret','50% 70%',[['guide_pic',735,10,300]]),
 'b-modes':ban('Les modes de jeu','Quoi faire, quand, et pour gagner quoi','ov_foret','50% 45%',[['castle',560,10,220],['dg_0',705,5,310]]),
+'b-saison':ban('La Saison','Phénix, Grande Roue et reliques','ov_foret','50% 50%',[['sa_roue',600,55,235],['p_phenix',745,8,285],['sa_or',505,12,130]]),
 'b-videos':ban('Les vidéos','Bandes-annonces et vrai jeu','ov_foret','50% 55%',[['ov_titre',535,45,255]]),
 };
 const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:1200},deviceScaleFactor:1.6});

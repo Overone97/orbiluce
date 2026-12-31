@@ -184,7 +184,7 @@ def main():
                 e = [(x.get("title"), x.get("description")) for x in v.get("embeds", [])]
                 if meme and v["content"] == b.get("content", "") and ("embeds" not in b or e == [(x["title"], x["description"]) for x in b["embeds"]]): continue
                 envoi("PATCH", f"/channels/{c}/messages/{v['id']}", b if im or not v.get("attachments") else {**b, "attachments": []}, None if meme else im)
-            else: envoi("POST", f"/channels/{c}/messages", {**b, "flags": b.get("flags", 0) | 4096}, im)   # 4096 : sans notification
+            else: envoi("POST", f"/channels/{c}/messages", {**b, "flags": b.get("flags", 0) | (0 if cle == "annonces" else 4096)}, im)   # 4096 : sans notification, sauf une nouvelle annonce
             n += 1
         print("ok      suite", cle, ":", len(blocs), "messages,", n, "écrits")
     for cle, s in T.MESSAGES.items():
@@ -192,7 +192,7 @@ def main():
     for cle, l in T.GUIDES.items(): suite(cle, [({"content": remplir(s), **({} if cle == "videos" else {"flags": 4})}, img) for s, img in l])
     jour = lambda d: "/".join(reversed(d.split("-")))
     suite("annonces", [({"content": remplir(T.MESSAGES["annonces"])}, None)] + [({"content": "", "embeds": [{
-        "title": f"{m['emoji']} {m['titre']}", "description": m["texte"], "color": 0x3FB56B,
+        "title": f"{m['emoji']} {m['titre']}", "description": remplir(m["texte"]), "color": 0x3FB56B,
         "footer": {"text": f"Version {m['v']} · {jour(m['date'])}"}}]}, None) for m in T.MAJ])
     actifs = api("GET", f"/guilds/{G}/threads/active")["threads"]
     for cle, (titre, s) in T.FORUMS.items():

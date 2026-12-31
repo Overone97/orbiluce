@@ -48,6 +48,7 @@ Le jeu n'est pas encore sorti officiellement. Ton avis aide à décider de ce qu
 4️⃣ Joue, puis raconte-nous dans {avis}.
 
 📚 **Pour aller plus loin :** {g_debuter}, {g_armes} et {g_modes}.
+🏆 **La Saison du Phénix est en cours :** tout est expliqué dans {g_saison}.
 🎬 **Nos vidéos** sont dans {videos}.
 
 🎁 **Pour te remercier :** les joueurs qui ont le rôle 🐼 **Testeur alpha** reçoivent le **Pass Premium à vie** à la sortie du jeu.
@@ -188,6 +189,7 @@ CATEGORIES.insert(1, ("📚 LES GUIDES", [
     ("g_debuter", "🚀・bien-progresser", "texte", "lecture", "Les conseils qui font vraiment avancer."),
     ("g_armes", "🎋・les-armes", "texte", "lecture", "Quelle arme choisir, et pour quoi faire."),
     ("g_modes", "🗺️・modes-de-jeu", "texte", "lecture", "Mine, raids, Pagode, château, Titan : quoi faire et quand."),
+    ("g_saison", "🏆・la-saison", "texte", "lecture", "La Saison du Phénix : règles, Grande Roue, rangs et reliques."),
     ("videos", "🎬・vidéos", "texte", "lecture", "Les vidéos sorties sur le jeu."),
 ]))
 
@@ -221,12 +223,15 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 • L'**Ultra Renaître** (graines ×10) se gagne en finissant tes missions du jour 5 jours dans la semaine.""", None),
 ("""## ☀️ Ta routine du jour
 
-☐ Le cadeau du jour
-☐ Les plats gratuits : un toutes les 30 minutes, 5 en réserve au maximum
-☐ Les 5 missions : 75 jades, 10 sceaux et un coffre
-☐ Les 2 descentes à la **mine**, boosts allumés
+☐ Le cadeau du jour, dans **Menu** puis **Cadeaux**
+☐ Les plats gratuits, dans **Menu** puis **Équipe** : un toutes les 30 minutes, 5 en réserve au maximum
+☐ Les 5 missions, aussi dans **Cadeaux** : 75 jades, 10 sceaux et un coffre
+☐ Les 2 descentes à la **mine**, dans **Combats** puis **Jade**, boosts allumés
 ☐ Les 3 **raids**
 ☐ Les 3 essais contre le **Titan** avec ta guilde
+☐ Les 3 tours de la **Grande Roue** : voir {g_saison}
+
+💡 Dans **Cadeaux**, le bouton **Tout prendre** ramasse missions, passe et fête d'un coup.
 
 **Le bon moment :** la mine paie selon ta force **en entrant**. Joue un peu, améliore ta bande, puis descends. Ne laisse simplement pas passer la journée.
 
@@ -235,7 +240,7 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 
 **Jade :** les premiers skins d'abord, puis des armes à fusionner.
 **Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
-**Ambre :** des compagnons, qui te font récolter plus et marcher plus vite.
+**Ambre :** des compagnons (**Équipe**, onglet **Copains**), qui te font récolter plus et marcher plus vite.
 **Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.""", None)],
 "g_armes": [("", "b-armes"),
 ("""## La règle d'or
@@ -279,10 +284,10 @@ Elles se gagnent à la **Pagode**, aux étages 20 et 40. Elles ne se fusionnent 
 **Aventure, arène et mine :** tout compte, y compris tes améliorations en bambou et tes boosts.
 **Raids, château, Pagode, Titan et boss éveillés :** seule ta **force permanente** compte, donc tes armes, étoiles, skins, plats et graines. N'y gaspille pas tes boosts.
 
-## 🟢 Arène (bouton Jouer)
+## 🟢 Arène (Combats, puis Jade)
 Nettoie tout en 60 secondes pour gagner du **jade**. Tu peux réessayer autant que tu veux. Si tu échoues, renforce-toi et reviens.
 
-## ⛏️ Mine, 2 fois par jour
+## ⛏️ Mine, 2 fois par jour (Combats, puis Jade, onglet Mine)
 Casse des cristaux pendant une minute pour gagner du **jade** et du bambou. Plus tu es fort en entrant, plus tu gagnes.
 
 ## 🐉 Raids, 3 fois par jour
@@ -314,6 +319,64 @@ Touche les runes, casse sa boule et change de côté quand il lève la main. Cha
 **Tic-Tac** file, ralentit, puis remonte son ressort.
 
 Une question ? Pose-la dans {aide}.""", None)],
+"g_saison": [("", "b-saison"),
+("""## 🏁 Une course où tout le monde repart de zéro
+
+La **Saison du Phénix** dure jusqu'au **31 janvier à minuit**. C'est une partie à part, qui commence à l'étape 1-1 pour tout le monde. Rien de ta partie normale ne t'y aide, et rien ne s'y achète avec de l'argent.
+
+**Ta partie normale ne risque rien.** Elle t'attend, et tes pandas y travaillent pendant ce temps.
+
+**Pour entrer :** atteins l'étape **3-1**, puis touche la **coupe**, en haut à gauche. Tu passes d'une partie à l'autre quand tu veux.
+
+**Pour être classé :** connecte-toi avec Google ou Discord, dans les réglages de ta partie normale, et choisis un pseudo.""", None),
+("""## 🎡 La Grande Roue
+
+**1. Gagne tes tours.** Chaque jour, trois défis donnent un tour chacun :
+• Battre 3 boss dans la saison
+• Couper 300 bambous dans la saison
+• Prendre 3 missions dans ta partie normale
+
+**2. Bats le Phénix.** Il est toujours à ta mesure. Si tu perds, tu gardes ton tour, et il revient avec 30 % de vie en moins.
+
+**3. Tourne !** Certains lots vont dans ta partie de saison, les autres dans ta partie normale. Les chances sont affichées dans le jeu. Un tour gagné t'attend, et les tours ne se vendent jamais.
+
+## ✨ Le Panda Doré
+
+C'est le lot le plus rare : **0,05 %** de chance au départ. Ta chance monte de 0,005 point tous les 3 tours, et tu ne perds jamais ce que tu as accumulé.
+
+Si tu le trouves, il te suit **pour toujours** dans ta partie normale, et aussi dans la saison en cours. Toutes les 6 secondes, son éclair frappe tous les ennemis en vue.""", None),
+("""## 🏅 Les rangs et la relique
+
+Ton rang dépend du monde le plus loin que tu atteins dans la saison. Ses cadeaux arrivent tout de suite dans ta partie normale.
+
+🥉 **Bronze,** monde 3 : 100 jades. Relique **+10 %**
+🥈 **Argent,** monde 6 : le cadre Plume de feu. Relique **+20 %**
+🥇 **Or,** monde 12 : la tenue Phénix. Relique **+35 %**
+💚 **Jade,** monde 20 : 300 jades et 2 coffres. Relique **+50 %**
+❤️ **Rubis,** monde 28 : la tenue Phénix bleu. Relique **+75 %**
+🐉 **Dragon,** monde 40 : le titre Dragon de la saison. Relique **+100 %**
+👑 **Légende,** monde 55 : la tenue Phénix d'or. Relique **+150 %**
+
+**La relique arrive à la fin de la saison.** Elle augmente les dégâts et la récolte de ta partie normale, **pour toujours**. Seul ton meilleur rang de la saison compte, et les reliques des saisons suivantes s'ajouteront.
+
+Les tenues sont pour ton chef et ne donnent aucune force.""", None),
+("""## 🔥 La flamme
+
+Joue à la saison plusieurs jours pour gagner des cadeaux. Un jour raté n'enlève rien.
+
+**3 jours :** 1 tour de roue
+**7 jours :** 1 tour et 150 jades
+**14 jours :** 1 tour et 2 coffres
+**21 jours :** 1 tour et 300 jades
+**28 jours :** 2 tours et 1 Ultra Renaître
+
+## 💡 Bien démarrer
+
+• Fusionne sans attendre : ici aussi, le palier compte plus que le type d'arme. Voir {g_armes}.
+• Dès que tu bloques, renais dans la saison. Ton rang garde ton étape la plus loin.
+• Prends tes 3 missions dans ta partie normale avant de tourner la roue : c'est le tour le plus facile.
+
+Une question ? Pose-la dans {aide}. Ton rang ? Montre-le dans {captures} !""", None)],
 "videos": [("", "b-videos")] + [((f"**{ {'fr': '🇫🇷 ', 'en': '🇬🇧 '}.get(v['langue'], '🎬 ')}{v['titre']}**\n{v['url']}"), None) for v in reversed(_N["videos"])],
 }
 MAJ = _N["maj"]   # de la plus ancienne à la plus récente : la dernière se lit en bas du salon
