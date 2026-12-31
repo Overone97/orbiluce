@@ -47,6 +47,9 @@ Le jeu n'est pas encore sorti officiellement. Ton avis aide à décider de ce qu
 3️⃣ Dis bonjour dans {presentation}, avec ton pseudo dans le jeu.
 4️⃣ Joue, puis raconte-nous dans {avis}.
 
+📚 **Pour aller plus loin :** {g_debuter}, {g_armes} et {g_modes}.
+🎬 **Nos vidéos** sont dans {videos}.
+
 🎁 **Pour te remercier :** les joueurs qui ont le rôle 🐼 **Testeur alpha** reçoivent le **Pass Premium à vie** à la sortie du jeu.
 
 ▶️ **Jouer :** """ + JEU,
@@ -72,7 +75,7 @@ Les [règles de Discord](https://discord.com/guidelines) s'appliquent aussi.""",
 
 "annonces": """# 📣 C'est ici que tout s'annonce
 
-Chaque mise à jour du jeu sera présentée dans ce salon : les nouveautés, les bugs corrigés et les idées de la Brigade qui ont été ajoutées.
+Chaque mise à jour importante du jeu est présentée dans ce salon. La plus récente est tout en bas.
 
 🔔 Pour ne rien rater, touche le nom du salon, puis **Notifications**, et choisis **Tous les messages**.""",
 
@@ -176,3 +179,141 @@ Il n'expire pas et donne le rôle 🐼 Testeur alpha, celui du Pass Premium prom
 Il fait entrer tout le monde, sans ce rôle. Pour arrêter un lien : **Paramètres du serveur**, puis **Invitations**.
 
 **Nommer un modérateur :** touche son nom, puis **Rôles**, puis 🛡️ Modérateur."""
+
+# ── Guides, nouvelles et vidéos ──  Chaque salon est une suite de messages : (texte, image du dossier img ou None)
+import json as _j, pathlib as _p
+_N = _j.loads((_p.Path(__file__).with_name("nouvelles.json")).read_text())
+
+CATEGORIES.insert(1, ("📚 LES GUIDES", [
+    ("g_debuter", "🚀・bien-progresser", "texte", "lecture", "Les conseils qui font vraiment avancer."),
+    ("g_armes", "🎋・les-armes", "texte", "lecture", "Quelle arme choisir, et pour quoi faire."),
+    ("g_modes", "🗺️・modes-de-jeu", "texte", "lecture", "Mine, raids, Pagode, château, Titan : quoi faire et quand."),
+    ("videos", "🎬・vidéos", "texte", "lecture", "Les vidéos sorties sur le jeu."),
+]))
+
+GUIDES = {
+"g_debuter": [("", "b-progresser"),
+("""## 🌱 Tes premières heures
+
+**1. Fusionne sans attendre.** Deux armes du même palier en donnent une du palier au-dessus, au moins deux fois plus forte. Prends aussi l'arme gratuite, qui revient toutes les 7 minutes.
+
+**2. Ouvre tes 4 places.** Une arme équipée, c'est un panda de plus. Les places s'ouvrent aux étapes 1-4, 2-4 et 4-1.
+
+**3. Achète vite les premiers skins.** Leur bonus compte **même sans les porter**. Glouton et Chef coûtent 120 jades à deux. Avec le panda de départ, ils complètent la série « Menu du jour » et font **presque doubler tes dégâts**.
+
+**4. Reste actif contre un boss.** Touche les projectiles qu'il lance : ils éclatent et le blessent. Des touchers rapides remplissent la **fringale**, qui multiplie ta cadence par 3 pendant 8 secondes.
+
+**5. Garde le Renfort pour un boss.** En aventure, le panda roux tire aussi fort que toute ta bande pendant 30 secondes. Il revient toutes les 10 minutes, avec 3 venues en réserve au maximum.""", None),
+("""## 🧱 Un boss te bloque ?
+
+Essaie dans cet ordre :
+1. Dépense ton bambou en améliorations, puis fusionne tes armes et tes plats.
+2. Lance les **trois boosts ensemble**. Un seul fait ×2. Quand les trois sont actifs, **chacun fait ×4**.
+3. Appelle le **Renfort**.
+4. Toujours bloqué ? **Renais.**
+
+## 🔄 Bien utiliser la renaissance
+
+Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes plats et tes compagnons. Les graines gagnées achètent des bonus permanents.
+
+• Renais **à ton étape la plus loin** : tu gagnes moins de graines si tu pars plus tôt.
+• Le **Super Renaître** (graines ×4) est disponible une fois par jour.
+• L'**Ultra Renaître** (graines ×10) se gagne en finissant tes missions du jour 5 jours dans la semaine.""", None),
+("""## ☀️ Ta routine du jour
+
+☐ Le cadeau du jour
+☐ Les plats gratuits : un toutes les 30 minutes, 5 en réserve au maximum
+☐ Les 5 missions : 75 jades, 10 sceaux et un coffre
+☐ Les 2 descentes à la **mine**, boosts allumés
+☐ Les 3 **raids**
+☐ Les 3 essais contre le **Titan** avec ta guilde
+
+**Le bon moment :** la mine paie selon ta force **en entrant**. Joue un peu, améliore ta bande, puis descends. Ne laisse simplement pas passer la journée.
+
+🌿 Tu ne sais pas quoi faire ? Touche **Pousse**, en bas à gauche de l'écran : il te propose l'action la plus utile. Tout est facultatif, joue à ton rythme.""", None),
+("""## 💰 Où dépenser quoi
+
+**Jade :** les premiers skins d'abord, puis des armes à fusionner.
+**Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
+**Ambre :** des compagnons, qui te font récolter plus et marcher plus vite.
+**Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.""", None)],
+"g_armes": [("", "b-armes"),
+("""## La règle d'or
+
+**Le palier compte plus que le type.** Une arme d'un palier au-dessus bat presque toujours une arme « mieux choisie ». Et aucun type ne gâche ta partie : sur deux semaines de jeu simulées, ton choix change ton avance de moins de deux mondes.
+
+À palier égal, voici ce que chaque arme fait de mieux :""", "armes-tableau"),
+("""## 🎯 Les meilleurs choix
+
+**Au début : le Lance-riz.** Contre un boss, tous ses grains touchent la même cible. Il est aussi très bon à l'arène et au château.
+**Contre un boss :** Lance-riz, puis Arbalète à baguettes. Plus tard, Soleil Yang et Croissant Yin.
+**À l'arène :** Lance-riz, puis Fusées d'artifice dès le palier 5.
+**Au château :** Lance-riz, puis Tête de dragon ou Croissant Yin.
+**Sur le chemin de l'aventure :** le Rayon de jade se défend bien, car il brûle tout sur sa ligne.
+
+## 🧬 Deux armes se transforment
+
+• La **Sarbacane** devient les **Fusées d'artifice** au palier 5.
+• Le **Lance-riz** devient la **Tête de dragon** au palier 9.
+
+Miser sur le Lance-riz reste donc un bon plan du début à la fin.""", None),
+("""## 🔧 Bien fusionner
+
+• Deux armes du **même palier** suffisent, même de types différents.
+• Si elles sont différentes, tu gardes le type de **celle que tu glisses**.
+• Découvre les **5 armes d'un palier** pour gagner un bonus de dégâts permanent : +20 % au palier 1, +32 % au palier 2, +51 % au palier 3, et de plus en plus ensuite. Achète donc chaque type au moins une fois.
+
+## ☯️ Yin et Yang
+
+Elles se gagnent à la **Pagode**, aux étages 20 et 40. Elles ne se fusionnent pas : leur palier suit ta meilleure arme. Équipées **ensemble**, elles donnent **+25 % de dégâts à toute la bande**.
+
+## ⚠️ Pense à changer d'arme
+
+**Pagode :** le type indiqué fait des dégâts **×2**. Il change tous les 10 étages.
+**Titan :** le type faible du jour fait des dégâts **×1,5**.
+
+*Mesures faites avec le vrai code du jeu, version 0.61. Elles changeront si l'équilibre change.*""", None)],
+"g_modes": [("", "b-modes"),
+("""## ⚡ Ce qui compte dans chaque mode
+
+**Aventure, arène et mine :** tout compte, y compris tes améliorations en bambou et tes boosts.
+**Raids, château, Pagode, Titan et boss éveillés :** seule ta **force permanente** compte, donc tes armes, étoiles, skins, plats et graines. N'y gaspille pas tes boosts.
+
+## 🟢 Arène (bouton Jouer)
+Nettoie tout en 60 secondes pour gagner du **jade**. Tu peux réessayer autant que tu veux. Si tu échoues, renforce-toi et reviens.
+
+## ⛏️ Mine, 2 fois par jour
+Casse des cristaux pendant une minute pour gagner du **jade** et du bambou. Plus tu es fort en entrant, plus tu gagnes.
+
+## 🐉 Raids, 3 fois par jour
+Bats le dragon pour gagner des **sceaux**. Il revient plus fort à chaque victoire. Quand il charge sa boule, touche-la vite pour la casser : il est sonné et prend plus de dégâts. Sinon, dirige ta bande du doigt pour esquiver.""", None),
+("""## 🏰 Chasse, sans limite
+Empêche les ennemis de toucher ton château pour gagner de l'**ambre**. Tu reprends toujours à la vague perdue. Un chef arrive toutes les 10 vagues, avec du jade à la clé. Dépense un peu d'ambre pour améliorer la tour, les pièges et le bouclier.
+
+## ⛩️ Pagode, sans limite
+Grimpe étage par étage. Tu reprends là où tu t'es arrêté, et tout recommence chaque mois. Vise l'étage **20** pour l'arme Yin et l'étage **40** pour l'arme Yang. Le mode difficile s'ouvre après l'étage 50.
+
+## 🌙 Boss éveillés, dans les Raids
+Les boss déjà battus reviennent plus forts, sur 10 niveaux. Chaque niveau gagné donne **+3 % de dégâts pour toujours**.
+
+## 🗿 Titan, 3 essais par jour avec ta guilde
+Touche les runes, casse sa boule et change de côté quand il lève la main. Chaque réussite fait monter ton **élan**, jusqu'à doubler tes dégâts. Le Titan reste blessé entre les essais, donc chaque coup aide ta guilde, même si tu débutes.
+💡 Pour lui, la rareté du skin **porté** compte : habille tes pandas avec tes plus beaux skins.""", None),
+("""## 👾 Les petits dragons du château
+
+**Croque-Pousse** prend son élan, puis fonce.
+**Lampion Farceur** zigzague en volant.
+**Grêlin** glisse de plus en plus vite, et chaque coup le ralentit.
+**Galet Têtu** rentre dans sa carapace quand il est blessé.
+**Double-Tison** se sépare en deux quand il tombe.
+**Bondichampi** avance par grands bonds.
+**Pince-Vague** plonge et devient intouchable un instant.
+**Nuagin** soigne ses voisins avec sa clochette. Occupe-toi de lui en premier.
+**Roule-Marron** se met en boule et roule très vite.
+**Papillotin** a un papier qui encaisse les premiers coups.
+**Tic-Tac** file, ralentit, puis remonte son ressort.
+
+Une question ? Pose-la dans {aide}.""", None)],
+"videos": [("", "b-videos")] + [((f"**{ {'fr': '🇫🇷 ', 'en': '🇬🇧 '}.get(v['langue'], '🎬 ')}{v['titre']}**\n{v['url']}"), None) for v in reversed(_N["videos"])],
+}
+MAJ = _N["maj"]   # de la plus ancienne à la plus récente : la dernière se lit en bas du salon

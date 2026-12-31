@@ -1,6 +1,6 @@
 """Construit le Discord de Bamboo Brigade avec un bot officiel. Peut être relancé sans rien doubler.
 Le jeton vient du secret DISCORD_BOT_TOKEN. Le lien d'invitation n'est jamais écrit dans le journal (dépôt public)."""
-import base64, json, os, pathlib, sys, time, urllib.error, urllib.request
+import base64, hashlib, json, os, pathlib, sys, time, urllib.error, urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import textes as T
 
@@ -20,14 +20,15 @@ def forme(t):
     if len(t) == 32: return "probablement le Client Secret, pas le jeton"
     return "pas un jeton de bot (il doit contenir deux points)"
 RATES = []
+ICI = pathlib.Path(__file__).parent
 
 class Erreur(Exception): pass
 
-def api(m, path, body=None):
+def api(m, path, body=None, typ="application/json"):
     for _ in range(8):
         req = urllib.request.Request(API + path, method=m,
-            data=None if body is None else json.dumps(body).encode(),
-            headers={"Authorization": "Bot " + TOKEN, "Content-Type": "application/json",
+            data=None if body is None else body if isinstance(body, bytes) else json.dumps(body).encode(),
+            headers={"Authorization": "Bot " + TOKEN, "Content-Type": typ,
                      "User-Agent": "DiscordBot (https://discord.com, 1.0)"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -39,6 +40,15 @@ def api(m, path, body=None):
             if e.code >= 500: time.sleep(2); continue
             raise Erreur(f"{m} {path.split('?')[0]} : {e.code} {d[:500]}")
     raise Erreur(f"{m} {path} : trop d'essais")
+
+def envoi(m, path, body, image=None):
+    """Message avec une image jointe (formulaire multipart), ou simple message."""
+    if not image: return api(m, path, body)
+    lim = "----pousse" + os.urandom(8).hex()
+    body = {**body, "attachments": [{"id": 0, "filename": image[0]}]}
+    d = (f'--{lim}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{json.dumps(body)}\r\n'
+         f'--{lim}\r\nContent-Disposition: form-data; name="files[0]"; filename="{image[0]}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() + image[1] + f"\r\n--{lim}--\r\n".encode()
+    return api(m, path, d, "multipart/form-data; boundary=" + lim)
 
 def essai(nom, f):
     """Étape de confort : un échec est signalé sans arrêter le reste."""
@@ -160,7 +170,30 @@ def main():
         m = api("POST", f"/channels/{c}/messages", b)
         essai(f"épingle {cle}", lambda: api("PUT", f"/channels/{c}/messages/pins/{m['id']}"))
         return m
-    for cle, s in T.MESSAGES.items(): message(cle, remplir(s))
+    def suite(cle, blocs):
+        """Une suite de messages dans l'ordre : corrige ceux qui existent, ajoute les nouveaux. Un ancien message n'est jamais effacé."""
+        c = ids[cle]
+        la = sorted((m for m in api("GET", f"/channels/{c}/messages?limit=100") if m["author"]["id"] == moi["id"] and m["type"] == 0), key=lambda m: int(m["id"]))
+        n = 0
+        for i, (b, img) in enumerate(blocs):
+            b = {"allowed_mentions": {"parse": []}, **b}; im = None
+            if img:
+                d = (ICI / "img" / (img + ".jpg")).read_bytes(); im = (f"{img}-{hashlib.sha1(d).hexdigest()[:8]}.jpg", d)
+            if i < len(la):
+                v = la[i]; meme = not im and not v.get("attachments") or im and [a["filename"] for a in v.get("attachments", [])] == [im[0]]
+                e = [(x.get("title"), x.get("description")) for x in v.get("embeds", [])]
+                if meme and v["content"] == b.get("content", "") and ("embeds" not in b or e == [(x["title"], x["description"]) for x in b["embeds"]]): continue
+                envoi("PATCH", f"/channels/{c}/messages/{v['id']}", b if im or not v.get("attachments") else {**b, "attachments": []}, None if meme else im)
+            else: envoi("POST", f"/channels/{c}/messages", {**b, "flags": b.get("flags", 0) | 4096}, im)   # 4096 : sans notification
+            n += 1
+        print("ok      suite", cle, ":", len(blocs), "messages,", n, "écrits")
+    for cle, s in T.MESSAGES.items():
+        if cle != "annonces": message(cle, remplir(s))
+    for cle, l in T.GUIDES.items(): suite(cle, [({"content": remplir(s), **({} if cle == "videos" else {"flags": 4})}, img) for s, img in l])
+    jour = lambda d: "/".join(reversed(d.split("-")))
+    suite("annonces", [({"content": remplir(T.MESSAGES["annonces"])}, None)] + [({"content": "", "embeds": [{
+        "title": f"{m['emoji']} {m['titre']}", "description": m["texte"], "color": 0x3FB56B,
+        "footer": {"text": f"Version {m['v']} · {jour(m['date'])}"}}]}, None) for m in T.MAJ])
     actifs = api("GET", f"/guilds/{G}/threads/active")["threads"]
     for cle, (titre, s) in T.FORUMS.items():
         if types[ids[cle]] != 15: message(cle, remplir(s)); continue
