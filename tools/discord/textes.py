@@ -189,7 +189,7 @@ CATEGORIES.insert(1, ("📚 LES GUIDES", [
     ("g_debuter", "🚀・bien-progresser", "texte", "lecture", "Les conseils qui font vraiment avancer."),
     ("g_armes", "🎋・les-armes", "texte", "lecture", "Quelle arme choisir, et pour quoi faire."),
     ("g_modes", "🗺️・modes-de-jeu", "texte", "lecture", "Mine, raids, Pagode, château, Titan : quoi faire et quand."),
-    ("g_saison", "🏆・la-saison", "texte", "lecture", "La Saison du Phénix : règles, Grande Roue, rangs et reliques."),
+    ("g_saison", "🏆・la-saison", "texte", "lecture", "La Saison du Phénix : cartes, route, rival, Grande Roue, rangs et reliques."),
     ("videos", "🎬・vidéos", "texte", "lecture", "Les vidéos sorties sur le jeu."),
 ]))
 
@@ -324,12 +324,43 @@ Une question ? Pose-la dans {aide}.""", None)],
 
 La **Saison du Phénix** dure jusqu'au **31 janvier à minuit**. C'est une partie à part, qui commence à l'étape 1-1 pour tout le monde. Rien de ta partie normale ne t'y aide, et rien ne s'y achète avec de l'argent.
 
-**Ta partie normale ne risque rien.** Elle t'attend, et tes pandas y travaillent pendant ce temps.
+**Elle est facultative.** Si tu avances bien dans ta partie normale, continue ! Le jour où tu bloques, la saison te fait gagner du jade, des coffres et une relique pour ta partie normale, qui t'attend pendant que tes pandas y travaillent.
 
-**Pour entrer :** atteins l'étape **3-1**, puis touche la **coupe**, en haut à gauche. Tu passes d'une partie à l'autre quand tu veux.
+**Pour entrer :** atteins l'étape **10-1**, puis touche le bouton **Saison**, en haut à droite. Au même endroit, **Partie normale** te ramène. Si tu avais déjà commencé la saison plus tôt, tu la gardes.
+
+**Le bouton ne s'affiche pas ?** Ferme complètement le jeu, puis rouvre-le.
 
 **Pour être classé :** connecte-toi avec Google ou Discord, dans les réglages de ta partie normale, et choisis un pseudo.""", None),
+("""## 🃏 Les cartes de pouvoir
+
+À chaque monde fini, choisis **1 carte sur 3**. Prendre la même carte plusieurs fois la renforce, jusqu'au niveau 5. Les mondes déjà finis comptent, et renaître ne te fait perdre aucune carte.
+
+**L'arbre est le même pour tous.** 12 cartes sont proposées une fois tous les 4 mondes, donc on ne peut pas tout prendre. Dans la page Saison, touche **Mon arbre** pour revoir les cartes que tu as laissées. Touche un joueur du classement pour voir les siennes. Échangez vos conseils dans {discussion} !
+
+💡 **Choisis selon tes armes :**
+• **Ricochet :** Sarbacane et Lance-riz
+• **Pointe de jade :** Rayon de jade et Arbalète
+• **Double explosion :** Lance-patate, Fusées et Tête de dragon
+• **Bras de fer** et **Pattes rapides :** utiles avec toutes les armes
+
+## 🔥 La route du Phénix
+
+30 buts dans l'ordre, avec un cadeau connu à chacun. Tout compte depuis le début de ta saison. Certains cadeaux te laissent **reprendre une carte** que tu avais laissée.
+Le dernier but, finir le monde 16, donne 500 jades, 1 Ultra Renaître, le cadre **Ailes de feu** et le titre **Cœur de phénix**.""", None),
+("""## 🥊 Ton rival
+
+Le jeu te montre le joueur juste devant toi, un ami en priorité. Dépasse-le pour gagner **150 jades de saison**, jusqu'à 3 fois par jour. Si personne n'est assez proche, Pousse te sert d'entraîneur, pour 100 jades de saison.
+
+## 📅 La règle de la semaine
+
+Dès le **lundi 4 janvier**, un bonus aide tout le monde dans la saison, et il change chaque lundi :
+**4 janvier :** Lance-patate, Fusées et Tête de dragon, dégâts +50 %
+**11 janvier :** le bambou rapporte le double
+**18 janvier :** Rayon de jade et Arbalète, dégâts +50 %
+**25 janvier :** la fringale se remplit deux fois plus vite""", None),
 ("""## 🎡 La Grande Roue
+
+Dans la saison, elle se trouve derrière le bouton **Défis**.
 
 **1. Gagne tes tours.** Chaque jour, trois défis donnent un tour chacun :
 • Battre 3 boss dans la saison
@@ -359,8 +390,8 @@ Ton rang dépend du monde le plus loin que tu atteins dans la saison. Ses cadeau
 
 **La relique arrive à la fin de la saison.** Elle augmente les dégâts et la récolte de ta partie normale, **pour toujours**. Seul ton meilleur rang de la saison compte, et les reliques des saisons suivantes s'ajouteront.
 
-Les tenues sont pour ton chef et ne donnent aucune force.""", None),
-("""## 🔥 La flamme
+Les tenues sont pour ton chef et ne donnent aucune force. Pour voir le classement de la saison, touche la **coupe**, en haut à gauche, pendant que tu y joues.""", None),
+("""## 🕯️ La flamme
 
 Joue à la saison plusieurs jours pour gagner des cadeaux. Un jour raté n'enlève rien.
 
