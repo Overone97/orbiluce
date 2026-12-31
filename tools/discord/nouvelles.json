@@ -12,7 +12,8 @@
   {"v":"0.55","date":"2026-12-30","emoji":"🗿","titre":"Le Titan des guildes","texte":"Un géant de pierre défie chaque guilde. Tous les membres le frappent, il reste blessé entre les essais, et il revient plus fort après chaque victoire. Les guildes ont un niveau et leur classement."},
   {"v":"0.56","date":"2026-12-30","emoji":"🍂","titre":"Mondes 9 à 11 et embuscades","texte":"Découvre la Vallée d'automne, le Royaume des sucreries et la Cité mécanique, avec trois nouveaux boss. Des petits dragons te tendent aussi des embuscades en chemin."},
   {"v":"0.57","date":"2026-12-30","emoji":"🌿","titre":"Pousse te conseille","texte":"Le mini panda Pousse te dit quoi faire, une seule chose à la fois, au meilleur moment. Les menus sont plus clairs, et ta guilde a maintenant sa cité, qui grandit avec elle."},
-  {"v":"0.61","date":"2026-12-30","emoji":"🎬","titre":"Une nouvelle ouverture","texte":"Le jeu commence par un petit film en pâte à modeler, avec le thème musical de la Brigade. Si tu avais masqué Pousse, tu peux le rappeler tout en haut du Menu."}
+  {"v":"0.61","date":"2026-12-30","emoji":"🎬","titre":"Une nouvelle ouverture","texte":"Le jeu commence par un petit film en pâte à modeler, avec le thème musical de la Brigade. Si tu avais masqué Pousse, tu peux le rappeler tout en haut du Menu."},
+  {"v":"0.62","date":"2026-12-31","emoji":"📰","titre":"La page Infos","texte":"Les nouveautés, les astuces et nos vidéos sont réunies dans le Menu, avec un bouton vers le Discord."}
  ],
  "videos": [
   {"titre":"1 panda contre un Titan de pierre","langue":"fr","url":"https://youtube.com/shorts/rtvWBdl10oA"},
