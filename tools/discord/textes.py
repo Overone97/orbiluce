@@ -127,6 +127,7 @@ Un affichage bizarre ? Mets-le plutôt dans {bugs}.""",
 "amis": """# 🤝 Amis et guildes
 
 Partage ton **code ami** ici pour jouer avec les autres : un ami peut te prêter son panda leader.
+Tu peux aussi toucher un joueur du classement dans le jeu : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
 Tu as créé une guilde, ou tu en cherches une ? Dis-le ici aussi.""",
 
 "avis": """# ⭐ Ton avis du jour
@@ -241,7 +242,17 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 **Jade :** les premiers skins d'abord, puis des armes à fusionner.
 **Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
 **Ambre :** des compagnons (**Équipe**, onglet **Copains**), qui te font récolter plus et marcher plus vite.
-**Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.""", None)],
+**Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.
+
+## 🪪 Suivre tes progrès
+
+Ouvre **Menu**, puis **Mon profil** : ton niveau, tes étapes en partie normale et en saison, ton équipe et ta collection.
+
+Ton **niveau de compte** ne repart jamais de zéro. Il donne un coffre tous les 5 niveaux, et un cadre ou un titre à la place tous les 20 niveaux. Il n'ajoute aucune force. Tu gagnes de l'XP dans les deux parties :
+• Nouveau rang de saison : **+100**
+• Mission du jour : **+25**
+• Phénix battu : **+20**
+• Nouvelle étape : **+15**, ou **+10** dans la saison""", None)],
 "g_armes": [("", "b-armes"),
 ("""## La règle d'or
 
@@ -335,7 +346,7 @@ La **Saison du Phénix** dure jusqu'au **31 janvier à minuit**. C'est une parti
 
 À chaque monde fini, choisis **1 carte sur 3**. Prendre la même carte plusieurs fois la renforce, jusqu'au niveau 5. Les mondes déjà finis comptent, et renaître ne te fait perdre aucune carte.
 
-**L'arbre est le même pour tous.** 12 cartes sont proposées une fois tous les 4 mondes, donc on ne peut pas tout prendre. Dans la page Saison, touche **Mon arbre** pour revoir les cartes que tu as laissées. Touche un joueur du classement pour voir les siennes. Échangez vos conseils dans {discussion} !
+**L'arbre est le même pour tous.** 12 cartes sont proposées une fois tous les 4 mondes, donc on ne peut pas tout prendre. Dans la page Saison, touche **Mon arbre** pour revoir les cartes que tu as laissées. Touche un joueur du classement pour voir les siennes. Elles sont aussi sur son profil, avec le bouton **Son arbre**. Échangez vos conseils dans {discussion} !
 
 💡 **Choisis selon tes armes :**
 • **Ricochet :** Sarbacane et Lance-riz
