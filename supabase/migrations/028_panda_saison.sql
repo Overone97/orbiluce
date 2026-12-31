@@ -1,22 +1,24 @@
--- Bamboo Brigade : saison classée. Une partie à part, remise à zéro pour tous, un classement, et le Panda Doré tiré par le serveur.
+-- Bamboo Brigade : saison classée. Une partie à part, remise à zéro pour tous, un classement, et la Grande Roue tirée par le serveur.
 -- Tant que panda_seasons est vide, rien ne s'affiche dans le jeu. Ouvrir une saison = une ligne :
---   insert into public.panda_seasons values ('2027-02', 'Saison du Phénix', '2027-02-01 00:00 Europe/Brussels', '2027-03-01 00:00 Europe/Brussels');
+--   insert into public.panda_seasons values ('2027-02', 'Saison du Phénix', '2027-02-01 00:00 Europe/Brussels', '2027-03-01 00:00 Europe/Brussels', 'phenix');
+-- boss : le gardien de la saison, un boss des mondes (sanglier, singe, yeti, lion, lave, crapaud, kraken, phenix, renard, guimauve, vapeur)
 create table if not exists public.panda_seasons (
-  k text primary key check (k ~ '^[a-z0-9-]{1,20}$'), name text not null, start_at timestamptz not null, end_at timestamptz not null, check (end_at > start_at)
+  k text primary key check (k ~ '^[a-z0-9-]{1,20}$'), name text not null, start_at timestamptz not null, end_at timestamptz not null, boss text not null default 'phenix', check (end_at > start_at)
 );
 create table if not exists public.panda_season_runs (
   k text not null references public.panda_seasons (k) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
   data jsonb not null check (pg_column_size(data) < 60000), rev int not null default 1,
   stage int not null default 0, stage_at timestamptz not null default now(), start_at timestamptz not null default now(),
+  spins int not null default 0,                        -- tours de roue joués dans cette saison
   faux boolean not null default false,                 -- étape impossible dans le temps écoulé : absent du classement
   primary key (k, user_id)
 );
 create index if not exists panda_season_rank on public.panda_season_runs (k, stage desc, stage_at) where not faux;
--- La chance suit le joueur d'une saison à l'autre : days = journées complètes, n = essais, found_at = Panda Doré trouvé
+-- La chance suit le joueur d'une saison à l'autre : n = tours de roue, found_at = Panda Doré trouvé ; last et last_r = dernier tirage, rendu tel quel si le téléphone le redemande
 create table if not exists public.panda_season_luck (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  days int not null default 0, n int not null default 0, day date, today int not null default 0, found_at timestamptz, found_n int
+  n int not null default 0, last text, last_r jsonb, found_at timestamptz, found_n int
 );
 create index if not exists panda_season_found on public.panda_season_luck (found_at desc) where found_at is not null;
 alter table public.panda_seasons enable row level security;
@@ -32,18 +34,20 @@ create or replace function public.panda_day() returns date language sql stable s
 -- Étape la plus haute croyable après h heures de saison : très au-dessus de ce que 3 heures par jour permettent en simulation
 create or replace function public.panda_season_max(h numeric) returns int language sql immutable set search_path = public as $$ select floor(15 + 35 * power(greatest(h, 0), 0.6))::int $$;
 
--- Ce que l'écran de saison doit savoir : la saison ouverte, ma partie, ma chance, mes essais du jour, les Pandas Dorés trouvés depuis deux jours
+-- Ce que l'écran de saison doit savoir : la saison ouverte, ma partie, ma chance, mes saisons finies (pour la relique), les Pandas Dorés trouvés depuis deux jours
 create or replace function public.panda_season() returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('k', s.k, 'name', s.name, 'at', extract(epoch from s.start_at), 'end', extract(epoch from s.end_at), 'now', extract(epoch from now()),
+  select coalesce((select jsonb_build_object('k', s.k, 'name', s.name, 'boss', s.boss, 'at', extract(epoch from s.start_at), 'end', extract(epoch from s.end_at), 'now', extract(epoch from now()),
     'run', (select jsonb_build_object('stage', r.stage, 'rev', r.rev) from panda_season_runs r where r.k = s.k and r.user_id = auth.uid()),
     'lien', panda_linked(auth.uid()),
-    'l', coalesce((select jsonb_build_object('d', l.days, 'n', coalesce(l.found_n, l.n), 'at', coalesce(extract(epoch from l.found_at)::bigint, 0)) from panda_season_luck l where l.user_id = auth.uid()), '{"d":0,"n":0,"at":0}'),
-    't', coalesce((select l.today from panda_season_luck l where l.user_id = auth.uid() and l.day = panda_day()), 0),
+    'l', coalesce((select jsonb_build_object('n', l.n, 'e', l.found_n, 'at', coalesce(extract(epoch from l.found_at)::bigint, 0)) from panda_season_luck l where l.user_id = auth.uid()), '{"n":0,"at":0}'),
     'finds', (select coalesce(jsonb_agg(jsonb_build_object('n', x.n, 'e', x.e, 'at', x.at, 'me', x.me) order by x.at), '[]') from (
       select panda_pname(p) n, l.found_n e, extract(epoch from l.found_at)::bigint at, l.user_id = auth.uid() me
       from panda_season_luck l join panda_players p using (user_id)
       where l.found_at > now() - interval '2 days' and not p.bot and not panda_banned(p.user_id) order by l.found_at desc limit 5) x))
-  from panda_seasons s where auth.uid() is not null and now() between s.start_at and s.end_at order by s.start_at desc limit 1;
+    from panda_seasons s where now() between s.start_at and s.end_at order by s.start_at desc limit 1), '{}')
+    || jsonb_build_object('past', (select coalesce(jsonb_agg(jsonb_build_object('k', s.k, 'name', s.name, 'stage', r.stage) order by s.end_at), '[]')
+      from panda_season_runs r join panda_seasons s using (k) where r.user_id = auth.uid() and not r.faux and s.end_at < now() and s.end_at > now() - interval '400 days'))
+  where auth.uid() is not null;
 $$;
 create or replace function public.panda_season_load(p_k text) returns jsonb language sql stable security definer set search_path = public as
 $$ select jsonb_build_object('data', data, 'rev', rev) from panda_season_runs where k = p_k and user_id = auth.uid() $$;
@@ -69,19 +73,26 @@ begin
   return jsonb_build_object('rev', r.rev + 1);
 end $$;
 
--- Un essai au Nid du Phénix : 3 par jour, tirés ici et jamais sur le téléphone. 0,05 % + 0,005 point par journée complète, pour toujours
-create or replace function public.panda_season_try(p_k text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare u uuid := auth.uid(); l panda_season_luck; won boolean;
+-- Un tour de la Grande Roue, tiré ici et jamais sur le téléphone. Lots 0 à 7 : mêmes chances que ROUE dans 29-saison.js, affichées aux joueurs ; 8 = Panda Doré, 0,05 % + 0,005 point tous les 3 tours, pour toujours.
+-- 3 tours par jour depuis le premier jour du joueur, plus 6 offerts par la flamme. p_id : redemander le même tour rend le même lot
+create or replace function public.panda_season_spin(p_k text, p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); l panda_season_luck; r panda_season_runs; w int[] := array[4, 26, 10, 22, 16, 12, 8, 2]; x numeric; i int := 8; o jsonb;
 begin
-  if not exists (select 1 from panda_seasons s join panda_season_runs r using (k) where s.k = p_k and r.user_id = u and now() between s.start_at and s.end_at) then return jsonb_build_object('no', 'saison'); end if;
+  if p_id is null or length(p_id) not between 6 and 40 then raise exception 'tour' using errcode = '22023'; end if;
+  select q.* into r from panda_season_runs q join panda_seasons s using (k) where q.k = p_k and q.user_id = u and now() between s.start_at and s.end_at + interval '1 hour' for update of q;
+  if not found then return jsonb_build_object('no', 'saison'); end if;
   insert into panda_season_luck (user_id) values (u) on conflict do nothing;
   select * into l from panda_season_luck where user_id = u for update;
-  if l.day is distinct from panda_day() then l.day := panda_day(); l.today := 0; end if;
-  if l.today >= 3 then return jsonb_build_object('no', 'essais'); end if;
-  won := l.found_at is null and random() < least(1, 0.0005 + 0.00005 * l.days);
-  update panda_season_luck set day = l.day, today = l.today + 1, n = l.n + 1, days = l.days + case when l.today = 2 then 1 else 0 end,
-    found_at = case when won then now() else l.found_at end, found_n = case when won then l.n + 1 else l.found_n end where user_id = u;
-  return jsonb_build_object('won', won, 'n', l.n + 1, 't', l.today + 1, 'd', l.days + case when l.today = 2 then 1 else 0 end);
+  if l.last = p_id then return l.last_r; end if;
+  if r.spins >= 3 * (panda_day() - (r.start_at at time zone 'Europe/Brussels')::date + 1) + 6 then return jsonb_build_object('no', 'essais'); end if;
+  if l.found_at is not null or random() >= least(1, 0.0005 + 0.00005 * (l.n / 3)) then
+    x := random() * 100; i := 0;
+    while i < 7 and x >= w[i + 1] loop x := x - w[i + 1]; i := i + 1; end loop;
+  end if;
+  o := jsonb_build_object('i', i, 'n', l.n + 1);
+  update panda_season_runs set spins = spins + 1 where k = p_k and user_id = u;
+  update panda_season_luck set n = l.n + 1, last = p_id, last_r = o, found_at = case when i = 8 then now() else l.found_at end, found_n = case when i = 8 then l.n + 1 else l.found_n end where user_id = u;
+  return o;
 end $$;
 
 -- Classement : les 30 premiers et mes voisins. Compte Google ou Discord obligatoire ; aucun joueur fictif n'y joue ; « tout le monde » ne montre que ceux qui l'ont choisi
@@ -96,8 +107,8 @@ create or replace function public.panda_season_top(p_all boolean) returns jsonb 
     from l join panda_players p using (user_id) left join panda_saves v using (user_id)
     where exists (select 1 from panda_players where user_id = auth.uid()) and (l.rk <= 30 or abs(l.rk - (select rk from me)) <= 4);
 $$;
-revoke all on function public.panda_day(), public.panda_season_max(numeric), public.panda_season(), public.panda_season_load(text), public.panda_season_push(text, jsonb, int), public.panda_season_try(text), public.panda_season_top(boolean) from public, anon, authenticated;
-grant execute on function public.panda_season(), public.panda_season_load(text), public.panda_season_push(text, jsonb, int), public.panda_season_try(text), public.panda_season_top(boolean) to authenticated;
+revoke all on function public.panda_day(), public.panda_season_max(numeric), public.panda_season(), public.panda_season_load(text), public.panda_season_push(text, jsonb, int), public.panda_season_spin(text, text), public.panda_season_top(boolean) from public, anon, authenticated;
+grant execute on function public.panda_season(), public.panda_season_load(text), public.panda_season_push(text, jsonb, int), public.panda_season_spin(text, text), public.panda_season_top(boolean) to authenticated;
 
 -- Effacer son compte et changer de compte : versions de la 027, plus les tables de saison
 create or replace function public.panda_forget() returns void language sql security definer set search_path = public as $$
@@ -129,9 +140,8 @@ begin
     update panda_gt_hits set user_id = auth.uid() where user_id = g;
     update panda_gt_day k set user_id = auth.uid() where user_id = g and not exists (select 1 from panda_gt_day x where x.user_id = auth.uid());
     update panda_season_runs k set user_id = auth.uid() where user_id = g and not exists (select 1 from panda_season_runs x where x.k = k.k and x.user_id = auth.uid());
-    insert into panda_season_luck as z (user_id, days, n, day, today, found_at, found_n) select auth.uid(), days, n, day, today, found_at, found_n from panda_season_luck where user_id = g
-      on conflict (user_id) do update set days = greatest(z.days, excluded.days), today = case when z.day = excluded.day then greatest(z.today, excluded.today) when z.day > excluded.day then z.today else excluded.today end, day = greatest(z.day, excluded.day),
-        found_at = coalesce(z.found_at, excluded.found_at), found_n = case when z.found_at is null then excluded.found_n else z.found_n end;
+    insert into panda_season_luck as z (user_id, n, last, last_r, found_at, found_n) select auth.uid(), n, last, last_r, found_at, found_n from panda_season_luck where user_id = g
+      on conflict (user_id) do update set n = greatest(z.n, excluded.n), found_at = coalesce(z.found_at, excluded.found_at), found_n = case when z.found_at is null then excluded.found_n else z.found_n end;
     delete from panda_season_luck where user_id = g;
     if not v then update panda_sponsors set pupil = auth.uid() where pupil = g and master <> auth.uid(); end if;
     update panda_sponsors set master = auth.uid() where master = g and pupil <> auth.uid();
