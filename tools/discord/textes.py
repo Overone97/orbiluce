@@ -358,7 +358,11 @@ La **Saison du Phénix** dure jusqu'au **31 janvier à minuit**. C'est une parti
 
 30 buts dans l'ordre, avec un cadeau connu à chacun. Tout compte depuis le début de ta saison. Certains cadeaux te laissent **reprendre une carte** que tu avais laissée.
 Le dernier but, finir le monde 16, donne 500 jades, 1 Ultra Renaître, le cadre **Ailes de feu** et le titre **Cœur de phénix**.""", None),
-("""## 🥊 Ton rival
+("""## 👋 Tes amis en saison
+
+Pendant la saison, le **Menu** donne accès à ton profil, tes amis, tes messages, ta guilde et la page Infos. Le **Titan** et le **panda prêté par un ami** restent dans ta partie normale.
+
+## 🥊 Ton rival
 
 Le jeu te montre le joueur juste devant toi, un ami en priorité. Dépasse-le pour gagner **150 jades de saison**, jusqu'à 3 fois par jour. Si personne n'est assez proche, Pousse te sert d'entraîneur, pour 100 jades de saison.
 
@@ -381,6 +385,11 @@ Dans la saison, elle se trouve derrière le bouton **Défis**.
 **2. Bats le Phénix.** Il est toujours à ta mesure. Si tu perds, tu gardes ton tour, et il revient avec 30 % de vie en moins.
 
 **3. Tourne !** Certains lots vont dans ta partie de saison, les autres dans ta partie normale. Les chances sont affichées dans le jeu. Un tour gagné t'attend, et les tours ne se vendent jamais.
+
+**Les lots grandissent avec ton rang,** et les chances restent les mêmes. Du départ au rang Légende :
+• Gros lot de jade : de 1 500 à 3 000
+• Coffres : de 1 à 3
+• Récolte : de 3 à 6 heures
 
 ## ✨ Le Panda Doré
 
