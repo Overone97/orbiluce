@@ -1,0 +1,52 @@
+{
+ "maj": [
+  {"v":"0.14","date":"2026-12-27","emoji":"❄️","titre":"La Fête de la neige","texte":"Une fête de saison est ouverte jusqu'au 10 janvier. Tout ce que tu fais en jouant rapporte des flocons, à échanger contre des cadeaux connus d'avance."},
+  {"v":"0.17","date":"2026-12-27","emoji":"🤝","titre":"Amis, guildes et vrais sons","texte":"Ajoute tes amis, écris-leur et emprunte leur panda 15 minutes par jour. Les guildes accueillent 20 joueurs. Le jeu a aussi de vrais bruitages et de vraies musiques."},
+  {"v":"0.19","date":"2026-12-28","emoji":"🎨","titre":"Tout le jeu en pâte à modeler","texte":"Pandas, armes, boss, décors et menus ont été entièrement resculptés. Le rayon de jade est devenu un vrai laser, et le panda roux vient en renfort."},
+  {"v":"0.21","date":"2026-12-28","emoji":"🌙","titre":"Mondes 6 à 8 et boss éveillés","texte":"Trois nouveaux mondes : le Marais aux champignons, le Lagon de corail et la Cité des nuages. Les boss déjà battus reviennent plus forts, et chaque victoire te renforce pour toujours."},
+  {"v":"0.32","date":"2026-12-29","emoji":"🌱","titre":"Super et Ultra Renaître","texte":"Une fois par jour, le Super Renaître multiplie tes graines par 4. Finis tes missions du jour 5 jours dans la même semaine pour gagner un Ultra Renaître, qui les multiplie par 10."},
+  {"v":"0.40","date":"2026-12-29","emoji":"🐉","titre":"Les boss contre-attaquent","texte":"Les dragons de raid et les boss éveillés chargent une boule avant de frapper. Casse-la en la touchant, esquive du doigt, ou libère tes pandas pris au piège."},
+  {"v":"0.49","date":"2026-12-30","emoji":"🎋","titre":"Tu choisis ton arme","texte":"Fini le hasard : tu choisis le type de chaque arme que tu achètes. Quand tu fusionnes deux armes différentes, tu gardes le type de celle que tu glisses."},
+  {"v":"0.52","date":"2026-12-30","emoji":"🧑‍🏫","titre":"Maître et Disciple","texte":"Invite un ami et deviens son maître : tu gagnes du jade quand il progresse. Lui reçoit 200 jades et l'aide de ton panda, 30 minutes par jour pendant 7 jours."},
+  {"v":"0.53","date":"2026-12-30","emoji":"🐾","titre":"Des compagnons plus vivants","texte":"Les 12 compagnons ont été resculptés, et chacun a sa propre démarche. Tu peux les déplacer, les échanger et les retirer librement."},
+  {"v":"0.55","date":"2026-12-30","emoji":"🗿","titre":"Le Titan des guildes","texte":"Un géant de pierre défie chaque guilde. Tous les membres le frappent, il reste blessé entre les essais, et il revient plus fort après chaque victoire. Les guildes ont un niveau et leur classement."},
+  {"v":"0.56","date":"2026-12-30","emoji":"🍂","titre":"Mondes 9 à 11 et embuscades","texte":"Découvre la Vallée d'automne, le Royaume des sucreries et la Cité mécanique, avec trois nouveaux boss. Des petits dragons te tendent aussi des embuscades en chemin."},
+  {"v":"0.57","date":"2026-12-30","emoji":"🌿","titre":"Pousse te conseille","texte":"Le mini panda Pousse te dit quoi faire, une seule chose à la fois, au meilleur moment. Les menus sont plus clairs, et ta guilde a maintenant sa cité, qui grandit avec elle."},
+  {"v":"0.61","date":"2026-12-30","emoji":"🎬","titre":"Une nouvelle ouverture","texte":"Le jeu commence par un petit film en pâte à modeler, avec le thème musical de la Brigade. Si tu avais masqué Pousse, tu peux le rappeler tout en haut du Menu."}
+ ],
+ "videos": [
+  {"titre":"1 panda contre un Titan de pierre","langue":"fr","url":"https://youtube.com/shorts/rtvWBdl10oA"},
+  {"titre":"1 panda vs a giant stone Titan","langue":"en","url":"https://youtube.com/shorts/91v2EPTTN-Q"},
+  {"titre":"La bande-annonce","langue":"","url":"https://youtube.com/shorts/_fNBsICmpFo"}
+ ],
+ "armes": {
+  "note":"Points sur 5, tirés de 41 combats simulés par arme avec le vrai code du jeu (v0.61) : 4 pandas, la même arme, au même palier. Boss = dégâts sur une seule cible. Arène = temps pour tout nettoyer. Château = vagues tenues.",
+  "tableau":[
+   {"id":"riz","boss":5,"arene":4,"chateau":5,"conseil":"La plus polyvalente. Devient la Tête de dragon au palier 9."},
+   {"id":"baguettes","boss":4,"arene":3,"chateau":3,"conseil":"Solide contre les boss, correcte partout."},
+   {"id":"sarbacane","boss":3,"arene":1,"chateau":3,"conseil":"Une seule cible à la fois. Devient les Fusées au palier 5."},
+   {"id":"patate","boss":2,"arene":3,"chateau":3,"conseil":"Explose en zone : pour les bambous serrés."},
+   {"id":"jaderay","boss":2,"arene":1,"chateau":2,"conseil":"Brûle tout sur sa ligne : bien sur le chemin de l'aventure."},
+   {"id":"fusee","boss":3,"arene":5,"chateau":3,"conseil":"Énorme explosion : la reine de l'arène avant la Pagode. Dès le palier 5."},
+   {"id":"dragon","boss":4,"arene":4,"chateau":5,"conseil":"Forte partout. Dès le palier 9."},
+   {"id":"yin","boss":5,"arene":5,"chateau":5,"conseil":"Offerte à l'étage 20 de la Pagode."},
+   {"id":"yang","boss":5,"arene":5,"chateau":4,"conseil":"Offerte à l'étage 40 de la Pagode."}
+  ],
+  "a_savoir":[
+   "Le palier compte plus que le type : une arme d'un palier au-dessus bat presque toujours une arme mieux choisie.",
+   "Aucun type ne bloque ta partie. Sur deux semaines simulées, le type choisi change l'arrivée de moins de deux mondes.",
+   "Découvre les 5 armes d'un palier pour gagner un bonus de dégâts permanent.",
+   "Yin et Yang équipés ensemble : +25 % de dégâts pour toute la bande.",
+   "Contre le Titan, le type ne compte que s'il est la faiblesse du jour : dégâts ×1,5."
+  ]
+ },
+ "conseils":[
+  {"titre":"Reste actif contre un boss","texte":"Touche les noix de coco qu'il lance : elles éclatent et lui font mal. Des touchers rapides remplissent la fringale : cadence ×3 pendant 8 secondes."},
+  {"titre":"Achète vite les premiers skins","texte":"Leur bonus compte même sans les porter. Glouton et Chef coûtent 120 jades à deux, complètent le Menu du jour avec le panda de départ et font presque doubler tes dégâts."},
+  {"titre":"Lance les trois boosts ensemble","texte":"Seuls, ils font ×2. Actifs en même temps, chacun fait ×4. Garde-les pour un boss qui résiste, l'arène ou la mine."},
+  {"titre":"Va à la mine quand tu es fort","texte":"Tu as 2 descentes par jour, et le jade dépend de ta force en entrant. Monte d'abord tes améliorations, lance tes boosts, puis descends."},
+  {"titre":"Renais quand tu bloques","texte":"Tu gardes tes armes, tes skins, ton jade et tes plats. Fais-le à ton étape la plus loin, car les graines baissent si tu pars plus tôt."},
+  {"titre":"Passe plusieurs fois par jour","texte":"Un plat est offert toutes les 30 minutes, avec 5 en réserve au maximum. L'arme gratuite revient toutes les 7 minutes et ne s'accumule pas."},
+  {"titre":"Monte tes étoiles ensemble","texte":"Les premières étoiles sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai."}
+ ]
+}

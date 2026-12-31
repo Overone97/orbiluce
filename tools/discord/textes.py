@@ -37,9 +37,9 @@ ETIQUETTES = {
 MESSAGES = {
 "bienvenue": """# 🐼 Bienvenue dans la Bamboo Brigade !
 
-Merci d'être là. Tu fais partie des **tout premiers joueurs** de *Bamboo Brigade : Idle Panda*, un jeu où une bande de pandas gourmands dévore des bambous géants, fusionne des armes de plus en plus folles et affronte des boss.
+Merci d'être là ! Voici *Bamboo Brigade : Idle Panda*, un jeu où une bande de pandas gourmands dévore des bambous géants, fusionne des armes de plus en plus folles et affronte des boss.
 
-Le jeu n'est pas encore sorti. Pendant **une semaine**, ton avis aide à décider de ce qu'il va devenir.
+Le jeu n'est pas encore sorti officiellement. Ton avis aide à décider de ce qu'il va devenir.
 
 **Pour commencer, dans l'ordre :**
 1️⃣ Lis le {reglement}, c'est rapide.
@@ -47,7 +47,7 @@ Le jeu n'est pas encore sorti. Pendant **une semaine**, ton avis aide à décide
 3️⃣ Dis bonjour dans {presentation}, avec ton pseudo dans le jeu.
 4️⃣ Joue, puis raconte-nous dans {avis}.
 
-🎁 **Pour te remercier :** les testeurs reçoivent le **Pass Premium à vie** à la sortie du jeu.
+🎁 **Pour te remercier :** les joueurs qui ont le rôle 🐼 **Testeur alpha** reçoivent le **Pass Premium à vie** à la sortie du jeu.
 
 ▶️ **Jouer :** """ + JEU,
 
@@ -86,7 +86,7 @@ Chaque mise à jour du jeu sera présentée dans ce salon : les nouveautés, les
 💻 **PC :** joue directement dans ton navigateur.
 
 **3. Connecte-toi, c'est important**
-Ouvre le jeu depuis sa nouvelle icône, va dans **Réglages** et connecte-toi avec **Google** ou **Discord**. Ta partie est alors sauvegardée en ligne, et on pourra te reconnaître à la sortie pour ton Pass Premium.
+Ouvre le jeu depuis sa nouvelle icône, va dans **Réglages** et connecte-toi avec **Google** ou **Discord**. Ta partie est alors sauvegardée en ligne, et si tu es Testeur alpha, on pourra te reconnaître à la sortie pour ton Pass Premium.
 
 **4. Joue normalement**
 Quelques minutes, plusieurs fois par jour, c'est parfait.
@@ -113,7 +113,7 @@ Mon téléphone (ou PC) :
 Mes jeux préférés :
 Mon panda préféré :
 ```
-Ton pseudo dans le jeu nous sert à te reconnaître à la sortie. **N'écris ni ton nom complet ni ton adresse e-mail.**""",
+Si tu es Testeur alpha, ton pseudo dans le jeu nous sert à te reconnaître à la sortie. **N'écris ni ton nom complet ni ton adresse e-mail.**""",
 
 "captures": """# 📸 Montre ton jeu !
 
@@ -168,6 +168,11 @@ Seuls toi et les modérateurs voyez ce salon.
 **🔗 Lien d'invitation pour tes testeurs :**
 {invitation}
 
-Il n'expire pas et donne le rôle Testeur alpha. Pour l'arrêter : **Paramètres du serveur**, puis **Invitations**.
+Il n'expire pas et donne le rôle 🐼 Testeur alpha, celui du Pass Premium promis. Envoie-le seulement à tes testeurs.
+
+**🎮 Lien public, celui du bouton dans le jeu :**
+{public}
+
+Il fait entrer tout le monde, sans ce rôle. Pour arrêter un lien : **Paramètres du serveur**, puis **Invitations**.
 
 **Nommer un modérateur :** touche son nom, puis **Rôles**, puis 🛡️ Modérateur."""

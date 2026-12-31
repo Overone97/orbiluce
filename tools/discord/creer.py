@@ -65,7 +65,9 @@ def controle(G, ids, bot):
     print("ok      hors catégorie :", [c["name"] for c in ch if c["type"] != 4 and not c.get("parent_id")])
     i = [x for x in api("GET", f"/guilds/{G}/invites") if x.get("max_age") == 0]
     print("ok      invitations sans fin :", len(i), "| rôles donnés :", [r.get("name") for x in i for r in x.get("roles", [])])
-    print("ok      questions actives :", api("GET", f"/guilds/{G}/onboarding")["enabled"], "| règlement :", g["rules_channel_id"] == ids["reglement"], "| image :", bool(g["icon"]))
+    ob = api("GET", f"/guilds/{G}/onboarding")
+    print("ok      rôles donnés à l'arrivée :", sorted({rs[r]["name"] for q in ob["prompts"] for o in q["options"] for r in o["role_ids"]}))
+    print("ok      questions actives :", ob["enabled"], "| règlement :", g["rules_channel_id"] == ids["reglement"], "| image :", bool(g["icon"]))
 
 def main():
     if not TOKEN: sys.exit("::error::Le secret DISCORD_BOT_TOKEN manque.")
@@ -168,14 +170,15 @@ def main():
         essai(f"épingle forum {cle}", lambda: api("PATCH", f"/channels/{t['id']}", {"flags": 2}))
     print("ok      textes")
 
-    # Questions à l'arrivée : téléphone du joueur, rôle Testeur en secours du lien
+    # Questions à l'arrivée : seulement le téléphone. Le rôle Testeur vient du lien envoyé par Alan, jamais du lien public du jeu
     def accueil():
-        if api("GET", f"/guilds/{G}/onboarding").get("enabled"): return True
+        o = api("GET", f"/guilds/{G}/onboarding"); vieux = {x["title"]: x["id"] for q in o.get("prompts", []) for x in q["options"]}
+        qid = o["prompts"][0]["id"] if o.get("prompts") else "1"
         opt = [("iPhone", "📱", r_ios), ("Android", "🤖", r_and), ("PC", "💻", r_pc)]
-        defaut = [ids[k] for k in ("bienvenue", "reglement", "annonces", "tester", "discussion", "presentation", "captures", "amis", "bugs", "idees", "avis", "aide")]
+        defaut = [i for k, i in ids.items() if k not in ("equipe", "vocal")]
         api("PUT", f"/guilds/{G}/onboarding", {"enabled": True, "mode": 0, "default_channel_ids": defaut, "prompts": [{
-            "id": "1", "type": 0, "title": "Tu joues sur quoi ?", "single_select": False, "required": True, "in_onboarding": True,
-            "options": [{"id": str(i + 2), "title": n, "description": "", "emoji_name": e, "channel_ids": [], "role_ids": [r, r_test]}
+            "id": qid, "type": 0, "title": "Tu joues sur quoi ?", "single_select": False, "required": True, "in_onboarding": True,
+            "options": [{"id": vieux.get(n, str(i + 2)), "title": n, "description": "", "emoji_name": e, "channel_ids": [], "role_ids": [r]}
                         for i, (n, e, r) in enumerate(opt)]}]})
         return True
     essai("questions d'arrivée", accueil)
@@ -191,15 +194,15 @@ def main():
             if typ not in deja: api("POST", f"/guilds/{G}/auto-moderation/rules", {**base, "name": nom, "trigger_type": typ, "trigger_metadata": meta})
     essai("modération automatique", automod)
 
-    # Lien d'invitation, montré seulement dans le salon de l'équipe
-    inv = next((i["code"] for i in api("GET", f"/guilds/{G}/invites")
-                if i.get("max_age") == 0 and (i.get("inviter") or {}).get("id") == moi["id"]), None)
-    if not inv:
-        b = {"max_age": 0, "max_uses": 0, "unique": True}
-        i = essai("lien avec rôle Testeur", lambda: api("POST", f"/channels/{ids['bienvenue']}/invites", {**b, "role_ids": [r_test]}))
-        inv = (i or api("POST", f"/channels/{ids['bienvenue']}/invites", b))["code"]
-    message("equipe", remplir(T.EQUIPE, invitation="https://discord.gg/" + inv))
-    print("ok      lien d'invitation posé dans le salon équipe")
+    # Deux liens : celui des testeurs donne le rôle et reste dans le salon équipe ; celui du jeu est public et ne donne rien
+    miens = [i for i in api("GET", f"/guilds/{G}/invites") if i.get("max_age") == 0 and (i.get("inviter") or {}).get("id") == moi["id"]]
+    def lien(testeur):
+        for i in miens:
+            if bool(i.get("roles")) == testeur: return i["code"]
+        return api("POST", f"/channels/{ids['bienvenue']}/invites", {"max_age": 0, "max_uses": 0, "unique": True, **({"role_ids": [r_test]} if testeur else {})})["code"]
+    public = lien(False)
+    message("equipe", remplir(T.EQUIPE, invitation="https://discord.gg/" + lien(True), public="https://discord.gg/" + public))
+    print("ok      lien public du jeu : https://discord.gg/" + public)
 
     # Salons créés d'office par Discord : retirés seulement s'ils sont vides
     for c in sorted(avant, key=lambda c: c["type"] == 4):
