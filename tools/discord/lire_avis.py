@@ -2,7 +2,7 @@
 Dépôt public : rien du contenu n'est affiché, et le fichier est chiffré avant de quitter la machine."""
 import json, os, re, sys, time, urllib.error, urllib.request
 TOKEN = "".join(os.environ.get("DISCORD_BOT_TOKEN", "").split()).strip("\"'`").removeprefix("Bot")
-VOULUS = ("avis-du-jour", "bugs", "idées", "aide")
+VOULUS = ("avis-du-jour", "bugs", "idées", "aide", "discussion")
 
 def api(path):
     for _ in range(8):
