@@ -128,6 +128,7 @@ Un affichage bizarre ? Mets-le plutôt dans {bugs}.""",
 
 Partage ton **code ami** ici pour jouer avec les autres : un ami peut te prêter son panda leader.
 Tu peux aussi toucher un joueur du classement dans le jeu : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
+Quand un ami ou ta guilde t'écrit, une **bulle** apparaît à droite de l'écran de jeu. Touche-la pour ouvrir la conversation.
 Tu as créé une guilde, ou tu en cherches une ? Dis-le ici aussi.""",
 
 "avis": """# ⭐ Ton avis du jour
