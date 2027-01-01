@@ -1,0 +1,17 @@
+# Lit les retours des joueurs du Discord. Le résultat est chiffré (tools/discord/avis.pem) : illisible pour les visiteurs du dépôt.
+name: Discord, lire les avis
+on:
+  push:
+    paths: ['tools/discord/avis.pem']
+permissions: { contents: read }
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/discord/lire_avis.py
+        env: { DISCORD_BOT_TOKEN: '${{ secrets.DISCORD_BOT_TOKEN }}' }
+      - run: openssl cms -encrypt -binary -aes256 -outform DER -in avis.json -out avis.cms tools/discord/avis.pem && rm avis.json
+      - uses: actions/upload-artifact@v4
+        with: { name: avis, path: avis.cms, retention-days: 1 }
