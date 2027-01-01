@@ -221,6 +221,9 @@ Essaie dans cet ordre :
 Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes plats et tes compagnons. Les graines gagnées achètent des bonus permanents.
 
 • Renais **à ton étape la plus loin** : tu gagnes moins de graines si tu pars plus tôt.
+• **Bats ton record** avant de renaître : chaque étape gagnée depuis ta dernière renaissance donne **+5 %** de graines, jusqu'à +50 %.
+• **Vise les paliers :** tous les 10 niveaux achetés dans une ligne, tu gagnes un gros bonus permanent. Dégâts ×2, vitesse ×1,25 ou récolte ×1,5.
+• Ces deux bonus ne comptent que dans ta partie normale, pas dans la saison.
 • Le **Super Renaître** (graines ×4) est disponible une fois par jour.
 • L'**Ultra Renaître** (graines ×10) se gagne en finissant tes missions du jour 5 jours dans la semaine.""", None),
 ("""## ☀️ Ta routine du jour
