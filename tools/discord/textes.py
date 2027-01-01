@@ -346,11 +346,16 @@ Une question ? Pose-la dans {aide}.""", None)],
 
 **Le but :** faire tomber le château d'en face avant le tien. Chacun commence avec 5 cœurs. Un duel dure une minute et demie environ, 2 minutes au maximum.
 
-**Qui est en face ?** La bande d'un autre joueur, conduite par le jeu selon sa façon de jouer. Ce n'est pas en direct. Ta bande défend aussi ton château quand on te défie, et tu n'y perds **jamais** de points. Un adversaire marqué « Fictif » est un personnage du jeu.""", "duel-ecrans"),
+**Qui est en face ?** La bande d'un autre joueur, conduite par le jeu selon sa façon de jouer. Ce n'est pas en direct. Ta bande défend aussi ton château quand on te défie, et tu n'y perds **jamais** de points. Un adversaire marqué « Fictif » est un personnage du jeu.""", "duel-lisible"),
 ("""## 🎮 Comment jouer
 
+Le bouton **Comment jouer**, sur l'écran du Duel, montre tout en cinq images, puis te guide dans un premier duel.
+
+**Une couleur, une arme.** Le chiffre est le niveau du panda.
+🔵 Sarbacane · 🟣 Lance-riz · 🟡 Arbalète · 🟠 Lance-patate · 🟢 Rayon · 🩷 Fusées · 🔴 Dragon
+
 **1. Invoque** des pandas avec tes bambous.
-**2. Fusionne** deux pandas du même palier : glisse l'un sur l'autre. Deux armes pareilles gardent leur type, deux armes différentes donnent une surprise.
+**2. Fusionne** deux pandas du même chiffre : glisse l'un sur l'autre. Même couleur, tu gardes l'arme. Deux couleurs, l'arme est tirée au hasard.
 **3. Envoie !** Chaque ennemi battu part attaquer l'autre château.
 **4. Améliore** une arme en la touchant, en bas : tous ses pandas frappent plus fort.
 **5. Lance ton pouvoir** avec le bouton rond, quand il brille.
@@ -360,12 +365,12 @@ Une question ? Pose-la dans {aide}.""", None)],
 
 📅 Une règle spéciale change chaque lundi. Elle est affichée sur l'écran du Duel.
 
-Le film montre à quoi ça ressemble :""", "duel-film.mp4"),
+Le film montre un duel entier (les couleurs sont arrivées juste après) :""", "duel-film.mp4"),
 ("""## 🎟️ Les tickets
 
 Un duel classé coûte 1 ticket. Tu en as **5** en réserve, et un nouveau arrive toutes les **2 heures**. Tu en gagnes aussi un par jour dans chacun de ces modes : **Clairière**, **Raid** et **Chasse**.
 
-**Sans ticket :** l'entraînement contre les six maîtres, les duels entre amis et les revanches. Pour défier un ami, ouvre son profil.
+**Sans ticket :** l'entraînement contre les six maîtres, les duels entre amis et les revanches. Pour défier un ami ou un membre de ta guilde, touche **Défier un ami** sur l'écran du Duel.
 
 ## 🏆 Les ligues
 
