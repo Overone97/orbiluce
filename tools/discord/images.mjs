@@ -11,7 +11,7 @@ h1{font-size:46px;font-weight:400;color:#1d6a43;text-align:center}h2{font-size:2
 .w{height:84px;display:grid;place-items:center}.w img{max-width:150px;max-height:80px}.n{font-size:28px;line-height:1.1;padding-left:8px}.n small{display:block;font-size:18px;color:#93704a;margin-top:4px}
 .d{display:flex;gap:6px;justify-content:center}.d i{width:20px;height:20px;border-radius:50%;background:#e6d3a8}.d i.on{background:#2f9e5e}
 p{font-size:20px;text-align:center;margin-top:18px;color:#7a5634}</style><div id="x"><h1>Quelle arme pour quoi faire ?</h1><h2>À palier égal, avec 4 pandas qui portent la même arme</h2>
-<div class="r h"><div></div><div></div><div><img src="${P('i_boss')}">Boss</div><div><img src="${P('i_arene')}">Arène</div><div><img src="${P('i_chasse')}">Château</div></div>
+<div class="r h"><div></div><div></div><div><img src="${P('i_boss')}">Boss</div><div><img src="${P('i_arene')}">Clairière</div><div><img src="${P('i_chasse')}">Château</div></div>
 ${T.map(t=>`<div class="r"><div class="w"><img src="${P(N[t.id][1])}"></div><div class="n">${N[t.id][0]}<small>${N[t.id][2]}</small></div>${['boss','arene','chateau'].map(k=>`<div class="d">${dots(t[k])}</div>`).join('')}</div>`).join('')}
 <p>Mesuré sur 41 combats simulés par arme, version 0.61. Un palier de plus compte plus que le type.</p></div>`;
 const ban=(t,s,bg,pos,im)=>`<style>${css}#x{position:relative;width:1000px;height:330px;overflow:hidden;background:url(${P(bg)}) ${pos}/cover}#x:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1b140ecc 0,#1b140e99 45%,transparent 72%)}
@@ -25,6 +25,7 @@ const L={'armes-tableau':table,'saison-boutique':bout,
 'b-progresser':ban('Bien progresser','Les conseils qui comptent vraiment','ov_foret','50% 70%',[['guide_pic',735,10,300]]),
 'b-modes':ban('Les modes de jeu','Quoi faire, quand, et pour gagner quoi','ov_foret','50% 45%',[['castle',560,10,220],['dg_0',705,5,310]]),
 'b-saison':ban('La Saison','Phénix, Grande Roue et reliques','ov_foret','50% 50%',[['sa_roue',600,55,235],['p_phenix',745,8,285],['sa_or',505,12,130]]),
+'b-duel':ban('Duel de châteaux','Joueur contre joueur, à force égale','ov_foret','50% 50%',[['ch_5',560,25,235],['ch_4',765,15,260]]),
 'b-videos':ban('Les vidéos','Bandes-annonces et vrai jeu','ov_foret','50% 55%',[['ov_titre',535,45,255]]),
 };
 const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:1200},deviceScaleFactor:1.6});

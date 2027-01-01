@@ -48,6 +48,7 @@ Le jeu n'est pas encore sorti officiellement. Ton avis aide à décider de ce qu
 4️⃣ Joue, puis raconte-nous dans {avis}.
 
 📚 **Pour aller plus loin :** {g_debuter}, {g_armes} et {g_modes}.
+🏰 **Nouveau, le Duel de châteaux :** affronte les autres joueurs. Tout est dans {g_duel}.
 🏆 **La Saison du Phénix est en cours :** tout est expliqué dans {g_saison}.
 🎬 **Nos vidéos** sont dans {videos}.
 
@@ -191,6 +192,7 @@ CATEGORIES.insert(1, ("📚 LES GUIDES", [
     ("g_debuter", "🚀・bien-progresser", "texte", "lecture", "Les conseils qui font vraiment avancer."),
     ("g_armes", "🎋・les-armes", "texte", "lecture", "Quelle arme choisir, et pour quoi faire."),
     ("g_modes", "🗺️・modes-de-jeu", "texte", "lecture", "Mine, raids, Pagode, château, Titan : quoi faire et quand."),
+    ("g_duel", "🏰・duel-de-chateaux", "texte", "lecture", "Le mode joueur contre joueur : règles, tickets, ligues et conseils."),
     ("g_saison", "🏆・la-saison", "texte", "lecture", "La Saison du Phénix : cartes, route, rival, Grande Roue, rangs et reliques."),
     ("videos", "🎬・vidéos", "texte", "lecture", "Les vidéos sorties sur le jeu."),
 ]))
@@ -265,9 +267,9 @@ Ton **niveau de compte** ne repart jamais de zéro. Il donne un coffre tous les 
 À palier égal, voici ce que chaque arme fait de mieux :""", "armes-tableau"),
 ("""## 🎯 Les meilleurs choix
 
-**Au début : le Lance-riz.** Contre un boss, tous ses grains touchent la même cible. Il est aussi très bon à l'arène et au château.
+**Au début : le Lance-riz.** Contre un boss, tous ses grains touchent la même cible. Il est aussi très bon à la Clairière et au château.
 **Contre un boss :** Lance-riz, puis Arbalète à baguettes. Plus tard, Soleil Yang et Croissant Yin.
-**À l'arène :** Lance-riz, puis Fusées d'artifice dès le palier 5.
+**À la Clairière :** Lance-riz, puis Fusées d'artifice dès le palier 5.
 **Au château :** Lance-riz, puis Tête de dragon ou Croissant Yin.
 **Sur le chemin de l'aventure :** le Rayon de jade se défend bien, car il brûle tout sur sa ligne.
 
@@ -296,10 +298,11 @@ Elles se gagnent à la **Pagode**, aux étages 20 et 40. Elles ne se fusionnent 
 "g_modes": [("", "b-modes"),
 ("""## ⚡ Ce qui compte dans chaque mode
 
-**Aventure, arène et mine :** tout compte, y compris tes améliorations en bambou et tes boosts.
+**Aventure, Clairière et mine :** tout compte, y compris tes améliorations en bambou et tes boosts.
 **Raids, château, Pagode, Titan et boss éveillés :** seule ta **force permanente** compte, donc tes armes, étoiles, skins, plats et graines. N'y gaspille pas tes boosts.
+**Duel de châteaux :** rien de tout cela ne compte, la force est égale pour tous. Voir {g_duel}.
 
-## 🟢 Arène (Combats, puis Jade)
+## 🟢 Clairière (Combats, puis Jade, onglet Jouer)
 Nettoie tout en 60 secondes pour gagner du **jade**. Tu peux réessayer autant que tu veux. Si tu échoues, renforce-toi et reviens.
 
 ## ⛏️ Mine, 2 fois par jour (Combats, puis Jade, onglet Mine)
@@ -334,6 +337,59 @@ Touche les runes, casse sa boule et change de côté quand il lève la main. Cha
 **Tic-Tac** file, ralentit, puis remonte son ressort.
 
 Une question ? Pose-la dans {aide}.""", None)],
+"g_duel": [("", "b-duel"),
+("""## ⚔️ Joueur contre joueur, à force égale
+
+**Où ?** Dans **Combats**, puis **Duel**, dès l'étape **6-3** de ta partie normale.
+
+**Force égale pour tous.** Tes skins, tes étoiles et tes niveaux ne comptent pas. Avancer dans l'aventure t'ouvre d'autres armes et pouvoirs, jamais plus de puissance.
+
+**Le but :** faire tomber le château d'en face avant le tien. Chacun commence avec 5 cœurs. Un duel dure une minute et demie environ, 2 minutes au maximum.
+
+**Qui est en face ?** La bande d'un autre joueur, conduite par le jeu selon sa façon de jouer. Ce n'est pas en direct. Ta bande défend aussi ton château quand on te défie, et tu n'y perds **jamais** de points. Un adversaire marqué « Fictif » est un personnage du jeu.""", "duel-ecrans"),
+("""## 🎮 Comment jouer
+
+**1. Invoque** des pandas avec tes bambous.
+**2. Fusionne** deux pandas du même palier : glisse l'un sur l'autre. Deux armes pareilles gardent leur type, deux armes différentes donnent une surprise.
+**3. Envoie !** Chaque ennemi battu part attaquer l'autre château.
+**4. Améliore** une arme en la touchant, en bas : tous ses pandas frappent plus fort.
+**5. Lance ton pouvoir** avec le bouton rond, quand il brille.
+**6. Choisis un atout** parmi trois, au début et après chaque boss.
+
+✨ Un **bambou doré** tombe parfois sur la rivière. Touche-le vite, avant l'autre !
+
+📅 Une règle spéciale change chaque lundi. Elle est affichée sur l'écran du Duel.
+
+Le film montre à quoi ça ressemble :""", "duel-film.mp4"),
+("""## 🎟️ Les tickets
+
+Un duel classé coûte 1 ticket. Tu en as **5** en réserve, et un nouveau arrive toutes les **2 heures**. Tu en gagnes aussi un par jour dans chacun de ces modes : **Clairière**, **Raid** et **Chasse**.
+
+**Sans ticket :** l'entraînement contre les six maîtres, les duels entre amis et les revanches. Pour défier un ami, ouvre son profil.
+
+## 🏆 Les ligues
+
+🎋 **Bambou :** le départ
+🪽 **Grue,** 300 points : 100 jades
+🐯 **Tigre,** 600 points : le cadre Griffe du tigre
+🦁 **Lion,** 900 points : 200 jades et 1 coffre
+🔥 **Phénix,** 1 200 points : le titre Phénix des châteaux
+🐉 **Dragon,** 1 500 points : 300 jades et le cadre Écailles du dragon
+
+Chaque ligue a son propre château. Une ligue atteinte est gardée jusqu'à la fin du mois. Tu reçois alors de 40 à 350 jades selon ta ligue, et chacun garde la moitié de ses points.
+
+**Chaque jour,** 3 victoires rapportent 40 jades de plus.""", None),
+("""## 💡 Cinq conseils pour gagner
+
+• **Ne garde pas tes bambous.** Dépense-les dès que le bouton Invoquer est vert.
+• **Fusionne deux armes pareilles** pour garder celle que tu as améliorée.
+• **Attends le bon moment pour ton pouvoir :** le chemin plein d'ennemis, juste avant ton château.
+• **Touche le boss** pour que toute ta bande le vise. Le Rayon est l'arme la plus forte contre lui.
+• **Choisis des armes qui se complètent,** par exemple une contre les groupes et une contre les boss.
+
+## 💬 Ton avis
+
+Le mode est tout neuf, et il changera grâce à toi. Raconte tes duels dans {avis}, et signale les bugs dans {bugs}.""", None)],
 "g_saison": [("", "b-saison"),
 ("""## 🏁 Une course où tout le monde repart de zéro
 

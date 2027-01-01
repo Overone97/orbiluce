@@ -47,7 +47,7 @@ def envoi(m, path, body, image=None):
     lim = "----pousse" + os.urandom(8).hex()
     body = {**body, "attachments": [{"id": 0, "filename": image[0]}]}
     d = (f'--{lim}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{json.dumps(body)}\r\n'
-         f'--{lim}\r\nContent-Disposition: form-data; name="files[0]"; filename="{image[0]}"\r\nContent-Type: image/jpeg\r\n\r\n').encode() + image[1] + f"\r\n--{lim}--\r\n".encode()
+         f'--{lim}\r\nContent-Disposition: form-data; name="files[0]"; filename="{image[0]}"\r\nContent-Type: {'video/mp4' if image[0].endswith('.mp4') else 'image/jpeg'}\r\n\r\n').encode() + image[1] + f"\r\n--{lim}--\r\n".encode()
     return api(m, path, d, "multipart/form-data; boundary=" + lim)
 
 def essai(nom, f):
@@ -178,7 +178,8 @@ def main():
         for i, (b, img) in enumerate(blocs):
             b = {"allowed_mentions": {"parse": []}, **b}; im = None
             if img:
-                d = (ICI / "img" / (img + ".jpg")).read_bytes(); im = (f"{img}-{hashlib.sha1(d).hexdigest()[:8]}.jpg", d)
+                nom, ext = img.split(".") if "." in img else (img, "jpg")   # une image, ou un petit film « nom.mp4 »
+                d = (ICI / "img" / f"{nom}.{ext}").read_bytes(); im = (f"{nom}-{hashlib.sha1(d).hexdigest()[:8]}.{ext}", d)
             if i < len(la):
                 v = la[i]; meme = not im and not v.get("attachments") or im and [a["filename"] for a in v.get("attachments", [])] == [im[0]]
                 e = [(x.get("title"), x.get("description")) for x in v.get("embeds", [])]
@@ -193,7 +194,7 @@ def main():
     jour = lambda d: "/".join(reversed(d.split("-")))
     suite("annonces", [({"content": remplir(T.MESSAGES["annonces"])}, None)] + [({"content": "", "embeds": [{
         "title": f"{m['emoji']} {m['titre']}", "description": remplir(m["texte"]), "color": 0x3FB56B,
-        "footer": {"text": f"Version {m['v']} · {jour(m['date'])}"}}]}, None) for m in T.MAJ])
+        "footer": {"text": f"Version {m['v']} · {jour(m['date'])}"}}]}, m.get("image")) for m in T.MAJ])
     actifs = api("GET", f"/guilds/{G}/threads/active")["threads"]
     for cle, (titre, s) in T.FORUMS.items():
         if types[ids[cle]] != 15: message(cle, remplir(s)); continue
