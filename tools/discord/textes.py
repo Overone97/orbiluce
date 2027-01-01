@@ -128,7 +128,7 @@ Un affichage bizarre ? Mets-le plutôt dans {bugs}.""",
 "amis": """# 🤝 Amis et guildes
 
 Partage ton **code ami** ici pour jouer avec les autres : un ami peut te prêter son panda leader.
-Tu peux aussi toucher un joueur du classement dans le jeu : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
+Tu peux aussi toucher un joueur du classement dans le jeu (**Menu**, puis **Amis**, onglet **Classement**) : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
 Quand un ami ou ta guilde t'écrit, une **bulle** apparaît à droite de l'écran de jeu. Touche-la pour ouvrir la conversation.
 Tu as créé une guilde, ou tu en cherches une ? Dis-le ici aussi.""",
 
@@ -214,7 +214,7 @@ GUIDES = {
 
 Essaie dans cet ordre :
 1. Dépense ton bambou en améliorations, puis fusionne tes armes et tes plats.
-2. Lance les **trois boosts ensemble**. Un seul fait ×2. Quand les trois sont actifs, **chacun fait ×4**.
+2. Lance les **trois boosts ensemble**. Un seul fait ×2. Quand les trois sont actifs, **chacun fait ×4**. Le bouton **Boost** est dans le **Menu**, et il apparaît à gauche quand un boss te résiste.
 3. Appelle le **Renfort**.
 4. Toujours bloqué ? **Renais.**
 
@@ -231,14 +231,14 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 ("""## ☀️ Ta routine du jour
 
 ☐ Le cadeau du jour, dans **Menu** puis **Cadeaux**
-☐ Les plats gratuits, dans **Menu** puis **Équipe** : un toutes les 30 minutes, 5 en réserve au maximum
+☐ Les plats gratuits, avec le bouton **Équipe** à gauche, onglet **Cuisine** : un toutes les 30 minutes, 5 en réserve au maximum
 ☐ Les 5 missions, aussi dans **Cadeaux** : 75 jades, 10 sceaux et un coffre
-☐ Les 2 descentes à la **mine**, dans **Combats** puis **Jade**, boosts allumés
-☐ Les 3 **raids**
+☐ Les 2 descentes à la **mine**, dans **Combats** puis **Mine**, boosts allumés
+☐ Les 3 **raids**, dans **Combats** puis **Raid**
 ☐ Les 3 essais contre le **Titan** avec ta guilde
 ☐ Les 3 tours de la **Grande Roue** : voir {g_saison}
 
-💡 Dans **Cadeaux**, le bouton **Tout prendre** ramasse missions, passe et fête d'un coup.
+💡 Dans **Cadeaux**, le bouton **Tout prendre** ramasse missions, passe et fête d'un coup. Et dans **Combats**, tu vois combien d'essais il te reste à la mine et au raid.
 
 **Le bon moment :** la mine paie selon ta force **en entrant**. Joue un peu, améliore ta bande, puis descends. Ne laisse simplement pas passer la journée.
 
@@ -247,7 +247,7 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 
 **Jade :** les premiers skins d'abord, puis des armes à fusionner.
 **Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
-**Ambre :** des compagnons (**Équipe**, onglet **Copains**), qui te font récolter plus et marcher plus vite.
+**Ambre :** des compagnons (bouton **Équipe** à gauche, onglet **Copains**), qui te font récolter plus et marcher plus vite.
 **Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.
 **Coffres :** des auras, des danses, des cadres et d'autres décorations. Elles n'ajoutent aucune force. Un doublon donne des éclats, qui te laissent choisir la pièce qui te manque. Essaie-les dans **Mon profil**, puis **Décorations**.
 
@@ -303,14 +303,14 @@ Elles se gagnent à la **Pagode**, aux étages 20 et 40. Elles ne se fusionnent 
 **Raids, château, Pagode, Titan et boss éveillés :** seule ta **force permanente** compte, donc tes armes, étoiles, skins, plats et graines. N'y gaspille pas tes boosts.
 **Duel de châteaux :** rien de tout cela ne compte, la force est égale pour tous. Voir {g_duel}.
 
-## 🟢 Clairière (Combats, puis Jade, onglet Jouer)
+## 🟢 Clairière (Combats, puis Clairière)
 Nettoie tout en 60 secondes pour gagner du **jade**. Tu peux réessayer autant que tu veux. Si tu échoues, renforce-toi et reviens.
 
-## ⛏️ Mine, 2 fois par jour (Combats, puis Jade, onglet Mine)
+## ⛏️ Mine, 2 fois par jour (Combats, puis Mine)
 Casse des cristaux pendant une minute pour gagner du **jade** et du bambou. Plus tu es fort en entrant, plus tu gagnes.
 
 ## 🐉 Raids, 3 fois par jour
-Bats le dragon pour gagner des **sceaux**. Il revient plus fort à chaque victoire. Quand il charge sa boule, touche-la vite pour la casser : il est sonné et prend plus de dégâts. Sinon, dirige ta bande du doigt pour esquiver.""", None),
+Bats le dragon pour gagner des **sceaux**. Il revient plus fort à chaque victoire. Quand il charge sa boule, touche-la vite pour la casser : il est sonné et prend plus de dégâts. Sinon, dirige ta bande du doigt pour esquiver. Les missions de la semaine des raids sont dans **Menu**, puis **Cadeaux**.""", None),
 ("""## 🏰 Chasse, sans limite
 Empêche les ennemis de toucher ton château pour gagner de l'**ambre**. Tu reprends toujours à la vague perdue. Un chef arrive toutes les 10 vagues, avec du jade à la clé. Dépense un peu d'ambre pour améliorer la tour, les pièges et le bouclier.
 
