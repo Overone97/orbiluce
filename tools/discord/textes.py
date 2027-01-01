@@ -427,7 +427,20 @@ Joue à la saison plusieurs jours pour gagner des cadeaux. Un jour raté n'enlè
 • Dès que tu bloques, renais dans la saison. Ton rang garde ton étape la plus loin.
 • Prends tes 3 missions dans ta partie normale avant de tourner la roue : c'est le tour le plus facile.
 
-Une question ? Pose-la dans {aide}. Ton rang ? Montre-le dans {captures} !""", None)],
+Une question ? Pose-la dans {aide}. Ton rang ? Montre-le dans {captures} !""", None),
+("""## 🎩 La boutique de saison
+
+Pendant la saison, touche le bouton **Skins**. Six skins t'y attendent. Ils se paient avec le jade gagné dans la saison, **jamais avec de l'argent**.
+
+• Leurs bonus **s'additionnent**, même si tu ne portes pas le skin. Les six ensemble donnent **+210 %** de dégâts.
+• Ils augmentent aussi un peu ta récolte.
+• Commence par les moins chers, ils t'aident dès les premiers mondes.
+
+**À la fin de la saison,** un écran montre tout ce qu'elle t'a rapporté. Tu choisis alors **3 de tes skins de saison**, et tu les gardes pour toujours dans ta partie normale, avec leur bonus.
+
+## 🐣 Le renfort du Phénix
+
+Dans la saison, un bébé phénix remplace le panda roux. Il tire aussi fort que toute ta bande pendant 30 secondes, et il revient toutes les 10 minutes. Le bouton **Renfort**, à droite, le met en attente : garde-le pour un boss qui résiste.""", "saison-boutique")],
 "videos": [("", "b-videos")] + [((f"**{ {'fr': '🇫🇷 ', 'en': '🇬🇧 '}.get(v['langue'], '🎬 ')}{v['titre']}**\n{v['url']}"), None) for v in reversed(_N["videos"])],
 }
 MAJ = _N["maj"]   # de la plus ancienne à la plus récente : la dernière se lit en bas du salon

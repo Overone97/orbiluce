@@ -16,7 +16,11 @@ ${T.map(t=>`<div class="r"><div class="w"><img src="${P(N[t.id][1])}"></div><div
 <p>Mesuré sur 41 combats simulés par arme, version 0.61. Un palier de plus compte plus que le type.</p></div>`;
 const ban=(t,s,bg,pos,im)=>`<style>${css}#x{position:relative;width:1000px;height:330px;overflow:hidden;background:url(${P(bg)}) ${pos}/cover}#x:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1b140ecc 0,#1b140e99 45%,transparent 72%)}
 .t{position:absolute;z-index:3;left:44px;top:0;height:100%;width:560px;display:flex;flex-direction:column;justify-content:center;color:#fff}.t b{font-weight:400;font-size:66px;line-height:1}.t span{font-size:28px;margin-top:14px;color:#ffe9b0}img{position:absolute;z-index:2}</style><div id="x"><div class="t"><b>${t}</b><span>${s}</span></div>${im.map(([k,x,y,h])=>`<img src="${P(k)}" style="left:${x}px;bottom:${y}px;height:${h}px">`).join('')}</div>`;
-const L={'armes-tableau':table,
+const SK=[['allumette','Allumette',10,40],['piment','Piment',20,80],['pompier','Pompier',30,130],['forgeron','Forgeron',40,190],['dompteur','Dompteur de feu',50,260],['oeuf','Petit phénix',60,350]];
+const bout=`<style>${css}#x{width:1000px;padding:26px 28px 30px;background:#f6e3b8}h1{font-size:46px;font-weight:400;color:#b8401f;text-align:center;margin-bottom:16px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{background:#ffe3bd;border-radius:20px;padding:14px 10px;text-align:center}.c>img{height:170px;max-width:100%}.c b{display:block;font-weight:400;font-size:29px;margin-top:6px}.c span{display:flex;justify-content:center;align-items:center;gap:7px;font-size:25px;color:#7a5634;margin-top:5px}.c span img{height:32px}.c i{font-style:normal;color:#1d7a45}</style><div id="x"><h1>Les skins de la Saison du Phénix</h1><div class="g">
+${SK.map(([k,n,b,p])=>`<div class="c"><img src="${P('p_'+k)}"><b>${n}</b><span><i>Dégâts +${b} %</i> · <img src="${P('i_jade')}">${p}</span></div>`).join('')}</div></div>`;
+const L={'armes-tableau':table,'saison-boutique':bout,
 'b-armes':ban('Les armes','Choisir, fusionner, collectionner','ov_foret','50% 62%',[['p_samourai',690,8,285],['w_dragon_10',560,20,120]]),
 'b-progresser':ban('Bien progresser','Les conseils qui comptent vraiment','ov_foret','50% 70%',[['guide_pic',735,10,300]]),
 'b-modes':ban('Les modes de jeu','Quoi faire, quand, et pour gagner quoi','ov_foret','50% 45%',[['castle',560,10,220],['dg_0',705,5,310]]),
