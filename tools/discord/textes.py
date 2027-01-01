@@ -249,6 +249,7 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 **Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
 **Ambre :** des compagnons (**Équipe**, onglet **Copains**), qui te font récolter plus et marcher plus vite.
 **Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.
+**Coffres :** des auras, des danses, des cadres et d'autres décorations. Elles n'ajoutent aucune force. Un doublon donne des éclats, qui te laissent choisir la pièce qui te manque. Essaie-les dans **Mon profil**, puis **Décorations**.
 
 ## 🪪 Suivre tes progrès
 
