@@ -246,7 +246,7 @@ Tu repars de l'étape 1-1, mais tu gardes tes armes, tes skins, ton jade, tes pl
 ("""## 💰 Où dépenser quoi
 
 **Jade :** les premiers skins d'abord, puis des armes à fusionner.
-**Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai.
+**Sceaux :** les étoiles de tes emplacements d'armes. Monte les quatre ensemble, car les premières sont les moins chères et réussissent le plus souvent. Un échec garde ton étoile et ajoute 10 % de chance au prochain essai. En saison, les sceaux viennent des gardiens : voir {g_saison}.
 **Ambre :** des compagnons (bouton **Équipe** à gauche, onglet **Copains**), qui te font récolter plus et marcher plus vite.
 **Plats :** fusionne toujours deux plats identiques. Le nouveau vaut plus que les deux séparés, et il libère une place.
 **Coffres :** des auras, des danses, des cadres et d'autres décorations. Elles n'ajoutent aucune force. Un doublon donne des éclats, qui te laissent choisir la pièce qui te manque. Essaie-les dans **Mon profil**, puis **Décorations**.
@@ -471,7 +471,9 @@ Dans la saison, elle se trouve derrière le bouton **Défis**.
 
 C'est le lot le plus rare : **0,05 %** de chance au départ. Ta chance monte de 0,005 point tous les 3 tours, et tu ne perds jamais ce que tu as accumulé.
 
-Si tu le trouves, il te suit **pour toujours** dans ta partie normale, et aussi dans la saison en cours. Toutes les 6 secondes, son éclair frappe tous les ennemis en vue.""", None),
+Si tu le trouves, il te suit **pour toujours** dans ta partie normale, et aussi dans la saison en cours. Toutes les 6 secondes, son éclair frappe tous les ennemis en vue.
+
+⭐ **Des sceaux pour tes étoiles :** chaque gardien battu donne aussi **10 sceaux**, jusqu'à 3 fois par jour. En saison, ils paient les étoiles de tes armes. Ceux que tu as battus depuis le début de la saison sont payés à ta prochaine entrée.""", None),
 ("""## 🏅 Les rangs et la relique
 
 Ton rang dépend du monde le plus loin que tu atteins dans la saison. Ses cadeaux arrivent tout de suite dans ta partie normale.
