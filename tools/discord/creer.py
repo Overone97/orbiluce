@@ -1,6 +1,6 @@
 """Construit le Discord de Bamboo Brigade avec un bot officiel. Peut être relancé sans rien doubler.
 Le jeton vient du secret DISCORD_BOT_TOKEN. Le lien d'invitation n'est jamais écrit dans le journal (dépôt public)."""
-import base64, hashlib, json, os, pathlib, sys, time, urllib.error, urllib.request
+import base64, datetime, hashlib, json, os, pathlib, sys, time, urllib.error, urllib.request, zoneinfo
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import textes as T
 
@@ -174,7 +174,7 @@ def main():
         """Une suite de messages dans l'ordre : corrige ceux qui existent, ajoute les nouveaux. Un ancien message n'est jamais effacé."""
         c = ids[cle]
         la = sorted((m for m in api("GET", f"/channels/{c}/messages?limit=100") if m["author"]["id"] == moi["id"] and m["type"] == 0), key=lambda m: int(m["id"]))
-        n = 0
+        n = 0; heure = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Brussels")).hour
         for i, (b, img) in enumerate(blocs):
             b = {"allowed_mentions": {"parse": []}, **b}; im = None
             if img:
@@ -185,7 +185,7 @@ def main():
                 e = [(x.get("title"), x.get("description")) for x in v.get("embeds", [])]
                 if meme and v["content"] == b.get("content", "") and ("embeds" not in b or e == [(x["title"], x["description"]) for x in b["embeds"]]): continue
                 envoi("PATCH", f"/channels/{c}/messages/{v['id']}", b if im or not v.get("attachments") else {**b, "attachments": []}, None if meme else im)
-            else: envoi("POST", f"/channels/{c}/messages", {**b, "flags": b.get("flags", 0) | (0 if cle == "annonces" else 4096)}, im)   # 4096 : sans notification, sauf une nouvelle annonce
+            else: envoi("POST", f"/channels/{c}/messages", {**b, "flags": b.get("flags", 0) | (0 if cle == "annonces" and 8 <= heure < 22 else 4096)}, im)   # 4096 : sans notification, sauf une nouvelle annonce en journée (heure belge)
             n += 1
         print("ok      suite", cle, ":", len(blocs), "messages,", n, "écrits")
     for cle, s in T.MESSAGES.items():

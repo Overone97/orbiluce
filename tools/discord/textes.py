@@ -347,7 +347,7 @@ Une question ? Pose-la dans {aide}.""", None)],
 
 **Le but :** faire tomber le château d'en face avant le tien. Chacun commence avec 5 cœurs. Un duel dure une minute et demie environ, 1 min 50 au maximum.
 
-**Qui est en face ?** La bande d'un autre joueur, conduite par le jeu selon sa façon de jouer. Ce n'est pas en direct. Ta bande défend aussi ton château quand on te défie, et tu n'y perds **jamais** de points. Un adversaire marqué « Fictif » est un personnage du jeu.""", "duel-lisible"),
+**Qui est en face ?** En duel classé, c'est la bande d'un autre joueur, conduite par le jeu selon sa façon de jouer. Entre amis, vous jouez **tous les deux en direct** (voir plus bas). Ta bande défend aussi ton château quand on te défie, et tu n'y perds **jamais** de points. Un adversaire marqué « Fictif » est un personnage du jeu.""", "duel-lisible"),
 ("""## 🎮 Comment jouer
 
 Le bouton **Comment jouer**, sur l'écran du Duel, montre tout en cinq images, puis te guide dans un premier duel.
@@ -371,7 +371,16 @@ Le film montre un duel entier (tourné avant les couleurs et les nouvelles vague
 
 Un duel classé coûte 1 ticket. Tu en as **5** en réserve, et un nouveau arrive toutes les **2 heures**. Tu en gagnes aussi un par jour dans chacun de ces modes : **Clairière**, **Raid** et **Chasse**.
 
-**Sans ticket :** l'entraînement contre les six maîtres, les duels entre amis et les revanches. Pour défier un ami ou un membre de ta guilde, touche **Défier un ami** sur l'écran du Duel.
+**Sans ticket :** l'entraînement contre les six maîtres, les duels entre amis et les revanches.
+
+## 🤝 Le duel entre amis, en direct
+
+Vous jouez l'un contre l'autre, chacun sur son téléphone, sans points ni ticket.
+**1.** Ouvrez tous les deux la dernière version du jeu, dans votre partie normale. Pour l'avoir, ferme le jeu puis rouvre-le.
+**2.** Va dans **Combats**, puis **Duel**, et touche **Défier un ami**.
+**3.** Touche **Inviter** à côté d'un ami ou d'un membre de ta guilde. Il touche **Accepter**, et le duel commence.
+
+Ton ami n'est pas là ? Tu peux affronter sa bande, conduite par le jeu.
 
 ## 🏆 Les ligues
 
