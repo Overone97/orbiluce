@@ -458,7 +458,7 @@ Dans la saison, elle se trouve derrière le bouton **Défis**.
 • Couper 300 bambous dans la saison
 • Prendre 3 missions dans ta partie normale
 
-**2. Bats le Phénix.** Il est toujours à ta mesure. Si tu perds, tu gardes ton tour, et il revient avec 30 % de vie en moins.
+**2. Bats le Phénix,** le gardien de la saison. Il est toujours à ta mesure. Si tu perds, tu gardes ton tour, et il revient avec 30 % de vie en moins.
 
 **3. Tourne !** Certains lots vont dans ta partie de saison, les autres dans ta partie normale. Les chances sont affichées dans le jeu. Un tour gagné t'attend, et les tours ne se vendent jamais.
 
