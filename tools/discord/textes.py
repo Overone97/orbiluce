@@ -128,7 +128,7 @@ Un affichage bizarre ? Mets-le plutôt dans {bugs}.""",
 "amis": """# 🤝 Amis et guildes
 
 Partage ton **code ami** ici pour jouer avec les autres : un ami peut te prêter son panda leader.
-Tu peux aussi toucher un joueur du classement dans le jeu (**Menu**, puis **Amis**, onglet **Classement**) : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
+Tu peux aussi toucher un joueur du classement dans le jeu (la **coupe** en haut à gauche, ou **Menu**, puis **Amis**) : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
 Quand un ami ou ta guilde t'écrit, une **bulle** apparaît à droite de l'écran de jeu. Touche-la pour ouvrir la conversation.
 Tu as créé une guilde, ou tu en cherches une ? Dis-le ici aussi.""",
 
@@ -214,7 +214,7 @@ GUIDES = {
 
 Essaie dans cet ordre :
 1. Dépense ton bambou en améliorations, puis fusionne tes armes et tes plats.
-2. Lance les **trois boosts ensemble**. Un seul fait ×2. Quand les trois sont actifs, **chacun fait ×4**. Le bouton **Boost** est dans le **Menu**, et il apparaît à gauche quand un boss te résiste.
+2. Lance les **trois boosts ensemble**. Un seul fait ×2. Quand les trois sont actifs, **chacun fait ×4**. Pour les lancer, touche la **fusée**, à gauche de l'écran.
 3. Appelle le **Renfort**.
 4. Toujours bloqué ? **Renais.**
 
