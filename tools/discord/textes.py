@@ -127,7 +127,12 @@ Un affichage bizarre ? Mets-le plutôt dans {bugs}.""",
 
 "amis": """# 🤝 Amis et guildes
 
-Partage ton **code ami** ici pour jouer avec les autres : un ami peut te prêter son panda leader.
+Un ami peut te prêter son panda leader et jouer un duel avec toi. Partage ton **pseudo du jeu** ou ton **code ami** ici pour en trouver.
+
+**Pour ajouter un ami :** ouvre **Menu**, puis **Amis**, et touche **Ajouter un ami**.
+• **Avec son pseudo,** écrit en entier : il reçoit une demande, et vous êtes amis dès qu'il l'accepte. Il doit avoir choisi un pseudo.
+• **Avec son code :** vous êtes amis tout de suite.
+
 Tu peux aussi toucher un joueur du classement dans le jeu (la **coupe** en haut à gauche, ou **Menu**, puis **Amis**) : son profil s'ouvre, avec le bouton **Ajouter en ami**. Tu peux avoir 50 amis.
 Quand un ami ou ta guilde t'écrit, une **bulle** apparaît à droite de l'écran de jeu. Touche-la pour ouvrir la conversation.
 Tu as créé une guilde, ou tu en cherches une ? Dis-le ici aussi.""",
